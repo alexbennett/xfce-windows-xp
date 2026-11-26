@@ -18,6 +18,8 @@
 - Tray: Evolution's reminders clock and the power manager's own icon join the
   printer and "EN" behind the arrow; these old-style tray icons draw at double
   size on 2x screens and get cropped.
+- Tray: the "show hidden icons" arrow points the XP way round: left while
+  icons are hidden, right once they're shown.
 - Apps whose header bar ends up inside an XP-titled window (Tilix with its own
   title bar off) get a beige XP toolbar with flat buttons instead of a second
   blue title bar.

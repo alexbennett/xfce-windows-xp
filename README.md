@@ -135,6 +135,10 @@ removes only the files the installer created.
   restyled or resized by the theme; that's why app icons go behind the arrow.
 - **The printer tray icon** draws itself at a fixed 22px and doesn't fit, so
   it's hidden behind the arrow too.
+- **Old-style tray icons** (Evolution's reminders clock, the printer helper)
+  are cropped on 2x screens by GTK; they're kept behind the arrow. The tray's
+  arrow also stays to the right of the tray icons, where XFCE places it, rather
+  than at the far left as on XP.
 - **The network menu** may open with scroll arrows the first time after login;
   the network applet adds its entries after the menu is measured. It opens
   normally after that.

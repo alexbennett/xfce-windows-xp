@@ -97,6 +97,12 @@
   border-radius: 0;
   box-shadow: none;
 }
+/* XP's "show hidden icons" arrow points left while icons are hidden and right
+   once they're shown; XFCE draws it the other way round, so turn it around.
+   (Only the arrow: the tray icons are #sn-button.) */
+.xfce4-panel.panel #systray-4 button:not(#sn-button) {
+  -gtk-icon-transform: rotate(180deg);
+}
 /* Volume and battery are square plugins as wide as the taskbar is tall, so they
    sit about 33px apart; space the other tray icons the same way so every icon
    in the tray is evenly spaced. */
