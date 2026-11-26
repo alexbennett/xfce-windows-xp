@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Start menu: no My Music entry.
+- Start menu: no My Music or Help and Support entries.
 - Install and uninstall with one `curl ... | bash` command; README rewritten
   around it, with screenshots.
 - Start menu: `name` setting for the header; the Internet entry always picks a

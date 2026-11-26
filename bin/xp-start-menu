@@ -117,7 +117,6 @@ RIGHT_COLUMN = [
     ('preferences-system', 'Control Panel', False, ('cmd', ['xfce4-settings-manager'])),
     ('printer', 'Printers and Faxes', False, ('cmd', ['system-config-printer'])) if have('system-config-printer') else 'skip',
     None,
-    ('help-browser', 'Help and Support', False, ('cmd', ['yelp'])) if have('yelp') else 'skip',
     ('system-search', 'Search', False, ('cmd', ['xfce4-appfinder'])),
     ('system-run', 'Run...', False, ('cmd', ['xfce4-appfinder', '--collapsed'])),
 ]
