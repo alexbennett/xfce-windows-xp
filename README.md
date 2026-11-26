@@ -64,8 +64,8 @@ the files the installer added. Then log out and back in.
   icons sit behind the arrow, like XP's "Hide inactive icons".
 - **Start menu**: your picture and name, pinned browser and file manager,
   most-used apps, an **All Programs** cascade, My Documents / My Pictures /
-  My Music / My Computer, Control Panel, Search, Run..., and Log Off /
-  Turn Off Computer. Opens from the Start button or the Windows key.
+  My Computer, Control Panel, Search, Run..., and Log Off / Turn Off
+  Computer. Opens from the Start button or the Windows key.
 - **Windows**: Luna title bars with the app's icon and XP's buttons.
 - **Icons and cursors**: the XP icon theme, with XP artwork for built-in XFCE
   and GNOME tools, and XP cursors at every size.

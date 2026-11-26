@@ -112,7 +112,6 @@ def my_computer_cmd():
 RIGHT_COLUMN = [
     ('folder-documents', 'My Documents', True, ('uri', special(GLib.UserDirectory.DIRECTORY_DOCUMENTS, 'Documents'))),
     ('folder-pictures', 'My Pictures', True, ('uri', special(GLib.UserDirectory.DIRECTORY_PICTURES, 'Pictures'))),
-    ('folder-music', 'My Music', True, ('uri', special(GLib.UserDirectory.DIRECTORY_MUSIC, 'Music'))),
     ('computer', 'My Computer', True, ('cmd', my_computer_cmd())),
     None,
     ('preferences-system', 'Control Panel', False, ('cmd', ['xfce4-settings-manager'])),
