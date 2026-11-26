@@ -7,6 +7,9 @@
 - Taskbar: screenshot button in the tray (XP camera icon, same size as the
   other tray icons); Print / Alt+Print / Shift+Print take region, window and
   full-screen screenshots with the installed screenshot tool.
+- Qt apps (ksnip, VLC, ...) are drawn at 2x on HiDPI screens too: a marked
+  block in `~/.xprofile` for XFCE sessions, and the screenshot button and keys
+  start Qt screenshot tools at 2x right away.
 - Apps whose header bar ends up inside an XP-titled window (Tilix with its own
   title bar off) get a beige XP toolbar with flat buttons instead of a second
   blue title bar.

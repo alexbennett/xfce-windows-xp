@@ -178,6 +178,26 @@ for f in gtk.css assets; do
   fi
 done
 
+# --- Qt apps at the same scale ----------------------------------------------------------------
+# XFCE's scaling only reaches GTK apps; Qt apps (ksnip, VLC, ...) need their own
+# setting, applied at the next login in XFCE sessions only
+remove_xprofile_block() {
+  [ -f "$XPROFILE" ] || return 0
+  sed -i "/^$XPROFILE_BEGIN\$/,/^$XPROFILE_END\$/d" "$XPROFILE"
+}
+remove_xprofile_block
+if [ "$SCALE" = 2 ]; then
+  say "Setting 2x scaling for Qt apps (from the next login)"
+  cat >> "$XPROFILE" <<XPROFILE
+$XPROFILE_BEGIN
+# Qt apps don't follow XFCE's window scaling; draw them at ${SCALE}x in XFCE sessions
+case "\${XDG_CURRENT_DESKTOP:-}\${DESKTOP_SESSION:-}" in
+  *XFCE*|*xfce*) export QT_SCALE_FACTOR=$SCALE ;;
+esac
+$XPROFILE_END
+XPROFILE
+fi
+
 # --- Apply to XFCE ---------------------------------------------------------------------------
 if [ "$APPLY" = 1 ]; then
   say "Applying settings to XFCE"

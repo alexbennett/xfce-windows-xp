@@ -45,6 +45,12 @@ for f in gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launc
   fi
 done
 
+# Qt scaling block in ~/.xprofile (delete the file if nothing else is in it)
+if [ -f "$XPROFILE" ]; then
+  sed -i "/^$XPROFILE_BEGIN\$/,/^$XPROFILE_END\$/d" "$XPROFILE"
+  [ -s "$XPROFILE" ] || rm -f "$XPROFILE"
+fi
+
 if [ -n "${DISPLAY:-}" ] && pgrep -u "$(id -u)" -x xfce4-panel >/dev/null; then
   xfce4-panel -r >/dev/null 2>&1 &
 fi

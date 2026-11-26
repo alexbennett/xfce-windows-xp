@@ -83,14 +83,18 @@ set_u xfce4-panel $P/autohide-behavior 0
 # Screenshot tool for the tray button and the Print Screen keys
 # (print_cmds: Print, Alt+Print, Shift+Print = region, window, full screen)
 shot_cmd=""
+# Qt tools (ksnip, Flameshot) also get the Qt scale directly, so they're the
+# right size before the next login picks up ~/.xprofile
+qt_env=""
+[ "$SCALE" = 2 ] && qt_env="env QT_SCALE_FACTOR=2 "
 if command -v xfce4-screenshooter >/dev/null; then
   shot_cmd="xfce4-screenshooter"; print_cmds=("xfce4-screenshooter -r" "xfce4-screenshooter -w" "xfce4-screenshooter -f")
 elif command -v ksnip >/dev/null; then
   # plain "ksnip" may start hidden in its own tray icon, so the button goes
   # straight to a region capture (the editor opens afterwards)
-  shot_cmd="ksnip -r"; print_cmds=("ksnip -r" "ksnip -a" "ksnip -f")
+  shot_cmd="${qt_env}ksnip -r"; print_cmds=("${qt_env}ksnip -r" "${qt_env}ksnip -a" "${qt_env}ksnip -f")
 elif command -v flameshot >/dev/null; then
-  shot_cmd="flameshot gui"; print_cmds=("flameshot gui" "flameshot screen" "flameshot full")
+  shot_cmd="${qt_env}flameshot gui"; print_cmds=("${qt_env}flameshot gui" "${qt_env}flameshot screen" "${qt_env}flameshot full")
 elif command -v gnome-screenshot >/dev/null; then
   shot_cmd="gnome-screenshot -i"; print_cmds=("gnome-screenshot -a" "gnome-screenshot -w" "gnome-screenshot")
 fi

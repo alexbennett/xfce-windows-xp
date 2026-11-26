@@ -95,6 +95,9 @@ removes only the files the installer created.
   icons), **the panel layout is replaced** with the single XP taskbar, the
   Windows key opens the Start menu, Win+E the file manager and Print Screen the
   screenshot tool, and the battery shows an icon without a percentage.
+- **Qt apps** (ksnip, VLC, ...) on 2x screens: a marked block in `~/.xprofile`
+  sets `QT_SCALE_FACTOR=2` in XFCE sessions from the next login, because XFCE's
+  scaling only reaches GTK apps. Other lines in that file are left alone.
 - **Optional app tweaks**, only if installed: Tilix uses the XP title bar
   instead of its own header bar; ibus doesn't put an "EN" icon in the tray.
 
@@ -136,6 +139,7 @@ removes only the files the installer created.
   the network applet adds its entries after the menu is measured. It opens
   normally after that.
 - **GTK 4 / libadwaita apps** only partly follow the theme.
+- **Qt apps** are scaled but keep their own (non-XP) look.
 
 ## Credits
 

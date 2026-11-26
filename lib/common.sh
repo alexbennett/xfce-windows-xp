@@ -32,6 +32,12 @@ UPSTREAM_CURSOR_REV="daaff8f5b0095900b45baf88d230dfc4430bf342"
 WALLPAPER_URL="https://upload.wikimedia.org/wikipedia/commons/2/25/A_hill_covered_with_green_grass.jpg"
 WALLPAPER_PAGE="https://commons.wikimedia.org/wiki/File:A_hill_covered_with_green_grass.jpg"
 
+# Login script for X sessions (GDM, LightDM and SDDM read it); the installer
+# keeps one marked block in it for Qt scaling
+XPROFILE="$HOME/.xprofile"
+XPROFILE_BEGIN="# >>> $XP_NAME >>>"
+XPROFILE_END="# <<< $XP_NAME <<<"
+
 # xfconf channels the installer changes (backed up before the first install)
 XP_CHANNELS="xsettings xfwm4 xfce4-panel xfce4-desktop xfce4-keyboard-shortcuts xfce4-power-manager"
 XFCONF_XML_DIR="$XP_CONFIG/xfce4/xfconf/xfce-perchannel-xml"
