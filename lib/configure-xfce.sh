@@ -66,7 +66,7 @@ set_d xfce4-desktop /desktop-icons/font-size 9
 
 # --- Taskbar: start | window buttons | ... | tray, volume, battery, clock ------
 # Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #systray-4,
-# #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
+# #launcher-9 (screenshot), #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
 q -c xfce4-panel -p /panels -r -R 2>/dev/null
 q -c xfce4-panel -p /plugins -r -R 2>/dev/null
 set_i xfce4-panel /configver 2
@@ -80,7 +80,23 @@ set_b xfce4-panel $P/position-locked true
 set_u xfce4-panel $P/mode 0
 set_u xfce4-panel $P/autohide-behavior 0
 
+# Screenshot tool for the tray button and the Print Screen keys
+# (print_cmds: Print, Alt+Print, Shift+Print = region, window, full screen)
+shot_cmd=""
+if command -v xfce4-screenshooter >/dev/null; then
+  shot_cmd="xfce4-screenshooter"; print_cmds=("xfce4-screenshooter -r" "xfce4-screenshooter -w" "xfce4-screenshooter -f")
+elif command -v ksnip >/dev/null; then
+  # plain "ksnip" may start hidden in its own tray icon, so the button goes
+  # straight to a region capture (the editor opens afterwards)
+  shot_cmd="ksnip -r"; print_cmds=("ksnip -r" "ksnip -a" "ksnip -f")
+elif command -v flameshot >/dev/null; then
+  shot_cmd="flameshot gui"; print_cmds=("flameshot gui" "flameshot screen" "flameshot full")
+elif command -v gnome-screenshot >/dev/null; then
+  shot_cmd="gnome-screenshot -i"; print_cmds=("gnome-screenshot -a" "gnome-screenshot -w" "gnome-screenshot")
+fi
+
 ids=(1 2 3 4)
+[ -n "$shot_cmd" ] && ids+=(9)
 have_plugin pulseaudio && ids+=(5)
 have_plugin power-manager-plugin && ids+=(6)
 ids+=(8)
@@ -133,6 +149,23 @@ set_strings xfce4-panel /plugins/plugin-4/known-legacy-items \
 set_strings xfce4-panel /plugins/plugin-4/hidden-legacy-items \
   "ibus panel" "system-config-printer"
 
+# 9: screenshot button, sitting with the tray icons
+if [ -n "$shot_cmd" ]; then
+  mkdir -p "$XP_CONFIG/xfce4/panel/launcher-9"
+  cat > "$XP_CONFIG/xfce4/panel/launcher-9/xp-screenshot.desktop" <<LAUNCHER
+[Desktop Entry]
+Type=Application
+Name=Take a screenshot
+Exec=$shot_cmd
+Icon=xp-luna-screenshot
+Terminal=false
+StartupNotify=false
+LAUNCHER
+  set_s xfce4-panel /plugins/plugin-9 launcher
+  set_strings xfce4-panel /plugins/plugin-9/items xp-screenshot.desktop
+  set_b xfce4-panel /plugins/plugin-9/show-label false
+fi
+
 # 5, 6: volume and battery
 have_plugin pulseaudio && set_s xfce4-panel /plugins/plugin-5 pulseaudio
 if have_plugin power-manager-plugin; then
@@ -148,12 +181,17 @@ set_s xfce4-panel /plugins/plugin-8/digital-time-format "%l:%M %p"
 set_s xfce4-panel /plugins/plugin-8/digital-format "%l:%M %p"
 set_s xfce4-panel /plugins/plugin-8/tooltip-format "%A, %B %d, %Y"
 
-# --- Keys: Windows key opens Start, Win+E opens the file manager --------------
+# --- Keys: Windows key opens Start, Win+E the file manager, Print screenshots --
 if command -v caja >/dev/null; then fm_cmd="caja --browser"
 elif command -v thunar >/dev/null; then fm_cmd="thunar"
 else fm_cmd="exo-open --launch FileManager"; fi
 set_s xfce4-keyboard-shortcuts "/commands/custom/Super_L" "$BIN_DIR/xp-start-menu"
 set_s xfce4-keyboard-shortcuts "/commands/custom/<Super>e" "$fm_cmd"
+if [ -n "$shot_cmd" ]; then
+  set_s xfce4-keyboard-shortcuts "/commands/custom/Print" "${print_cmds[0]}"
+  set_s xfce4-keyboard-shortcuts "/commands/custom/<Alt>Print" "${print_cmds[1]}"
+  set_s xfce4-keyboard-shortcuts "/commands/custom/<Shift>Print" "${print_cmds[2]}"
+fi
 
 # --- Optional app tweaks -------------------------------------------------------
 # Tilix: use the XP title bar instead of its own header bar (next Tilix start)

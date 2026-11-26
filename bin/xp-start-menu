@@ -9,10 +9,13 @@ Optional settings in ~/.config/xp-start-menu/config.json, for example:
     "pinned": [["firefox.desktop", "Internet", "Mozilla Firefox"],
                ["thunar.desktop", "Files", "Thunar"]],
     "frequent": ["xfce4-terminal.desktop", "mousepad.desktop"],
-    "max_frequent": 6
+    "max_frequent": 6,
+    "places": ["~/Projects", ["~/Downloads/inbox", "Inbox"]]
   }
 "pinned" sets the bold apps at the top left (desktop file, title, subtitle);
-"frequent" tops up the most-used list until you have used enough apps.
+"frequent" tops up the most-used list until you have used enough apps;
+"places" pins folders in the right column under My Computer (a path, or
+[path, label]; missing folders are skipped).
 """
 import json
 import os
@@ -350,10 +353,27 @@ class StartMenu(Gtk.Window):
         col.pack_start(btn, False, False, 0)
         return col
 
+    @staticmethod
+    def pinned_places():
+        """Folders from "places" in the config, as right-column entries."""
+        entries = []
+        for place in load_config().get('places', []):
+            path, label = (place[0], place[1]) if isinstance(place, list) else (place, None)
+            path = os.path.expanduser(path)
+            if os.path.isdir(path):
+                entries.append(('folder', label or os.path.basename(path.rstrip('/')), True,
+                                ('uri', path)))
+        return entries
+
     def build_right(self):
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         col.get_style_context().add_class('xp-right')
+        entries = []
         for entry in RIGHT_COLUMN:
+            entries.append(entry)
+            if entry and entry != 'skip' and entry[1] == 'My Computer':
+                entries += self.pinned_places()   # pinned folders join the places group
+        for entry in entries:
             if entry == 'skip':
                 continue
             if entry is None:

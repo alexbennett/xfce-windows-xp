@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Start menu: pin folders in the right column under My Computer (`places` in
+  `~/.config/xp-start-menu/config.json`).
+- Taskbar: screenshot button in the tray (XP camera icon, same size as the
+  other tray icons); Print / Alt+Print / Shift+Print take region, window and
+  full-screen screenshots with the installed screenshot tool.
+
 ## v0
 
 First release.

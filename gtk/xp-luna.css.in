@@ -104,7 +104,8 @@
   padding: 0 8px;
 }
 
-/* Volume, battery and clock continue the same gradient */
+/* Screenshot button, volume, battery and clock continue the same gradient */
+.xfce4-panel.panel #launcher-9 button,
 .xfce4-panel.panel #pulseaudio-5 button,
 .xfce4-panel.panel #power-manager-plugin-6 button,
 .xfce4-panel.panel #clock-8 button {

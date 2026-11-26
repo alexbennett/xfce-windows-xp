@@ -19,7 +19,10 @@ with (see [Credits](#credits)).
 - **Taskbar**: green `start` button with the XP flag; one rounded blue button
   per window (minimized windows aren't dimmed, as on XP); a light-blue tray with
   XP's dark-and-light left edge, the volume, battery and clock (`5:24 PM`).
-  App tray icons sit behind the arrow, like XP's "Hide inactive icons".
+  App tray icons sit behind the arrow, like XP's "Hide inactive icons". A
+  camera button in the tray takes a screenshot, and Print Screen (region),
+  Alt+Print (window) and Shift+Print (full screen) work with whichever of
+  xfce4-screenshooter, ksnip, Flameshot or GNOME Screenshot is installed.
 - **Start menu** (`xp-start-menu`): blue header with your picture and name,
   pinned browser and file manager, your most-used apps, an **All Programs**
   cascade, My Documents / My Pictures / My Music / My Computer, Control Panel,
@@ -90,8 +93,8 @@ removes only the files the installer created.
 - **XFCE settings**: appearance (theme, icons, cursor, font, scaling), window
   manager (theme, title font, button layout, one workspace), desktop (wallpaper,
   icons), **the panel layout is replaced** with the single XP taskbar, the
-  Windows key opens the Start menu and Win+E the file manager, and the battery
-  shows an icon without a percentage.
+  Windows key opens the Start menu, Win+E the file manager and Print Screen the
+  screenshot tool, and the battery shows an icon without a percentage.
 - **Optional app tweaks**, only if installed: Tilix uses the XP title bar
   instead of its own header bar; ibus doesn't put an "EN" icon in the tray.
 
@@ -104,12 +107,17 @@ removes only the files the installer created.
     "pinned": [["firefox.desktop", "Internet", "Mozilla Firefox"],
                ["thunar.desktop", "Files", "Thunar"]],
     "frequent": ["xfce4-terminal.desktop", "mousepad.desktop"],
-    "max_frequent": 6
+    "max_frequent": 6,
+    "places": ["~/Projects", ["~/Downloads/inbox", "Inbox"]]
   }
   ```
 
-  Without it, the pinned items are your default browser and file manager.
-  The most-used list learns from what you open.
+  - `pinned`: bold apps at the top left (desktop file, title, subtitle).
+    Without it: your default browser and file manager.
+  - `frequent`: apps that top up the most-used list, which otherwise learns
+    from what you open.
+  - `places`: folders pinned in the right column under My Computer, as a path
+    or `[path, label]`.
 - **Tray**: click the arrow to show hidden icons. To keep an app's icon visible,
   remove it from *Panel Preferences > Items > Status Tray Plugin > Hidden*.
 - **Taskbar height**: *Panel Preferences > Display > Row size* (34 by default).

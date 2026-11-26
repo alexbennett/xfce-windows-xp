@@ -104,6 +104,12 @@ for sym in ('', '-symbolic'):
     BATTERY['battery-missing' + sym] = 'gpm-battery-000'
 
 
+# Tray buttons the taskbar adds itself: icon name -> XP artwork to crop
+TRAY_CROPS = {
+    'xp-luna-screenshot': '128x128/apps/applets-screenshooter.png',
+}
+
+
 def theme_dirs():
     for size in sorted(os.listdir(THEME)):
         sdir = os.path.join(THEME, size)
@@ -211,6 +217,25 @@ def main():
             target = os.readlink(src)
             if os.path.exists(os.path.join(d32, target)):
                 os.symlink(target, dst)
+                made.append(os.path.relpath(dst, THEME))
+    # 4. Tray-sized icons cropped to the artwork, so a 128px XP icon with a wide
+    #    transparent border (like the camera) fills its slot like the others.
+    for name, src_rel in TRAY_CROPS.items():
+        src = os.path.join(THEME, src_rel)
+        if not os.path.exists(src):
+            print('  missing', src)
+            continue
+        im = Image.open(src).convert('RGBA')
+        im = im.crop(im.getbbox())
+        side = max(im.size)
+        square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+        square.paste(im, ((side - im.width) // 2, (side - im.height) // 2))
+        for size in (16, 32):
+            d = os.path.join(THEME, '%dx%d' % (size, size), 'apps')
+            os.makedirs(d, exist_ok=True)
+            dst = os.path.join(d, name + '.png')
+            if not os.path.lexists(dst):
+                square.resize((size, size), Image.LANCZOS).save(dst)
                 made.append(os.path.relpath(dst, THEME))
     open(os.path.join(THEME, MARK), 'w').write('\n'.join(made) + '\n')
     # Theme has no icon cache, so GTK picks the new files up from mtimes;
