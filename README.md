@@ -18,7 +18,7 @@ XFCE session.
 1. Install the dependencies:
 
    ```bash
-   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins
+   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins gtk3-nocsd
    ```
 
 2. Run the installer:
@@ -28,6 +28,11 @@ XFCE session.
    ```
 
 3. Log out and back in, so every app picks up the new theme and cursor.
+
+`gtk3-nocsd` is optional but recommended. GTK 3 apps that draw their own
+title bar (Help, Archive Manager, Disks, ...) then get the XP title bar, with
+their buttons on a beige toolbar inside the window. It turns itself on for
+XFCE at your next login.
 
 The installer saves your current XFCE settings first, so you can undo it. It
 picks 2x scaling automatically on screens 2560px wide or more. To choose
@@ -118,8 +123,9 @@ visible, remove it from *Panel Preferences > Items > Status Tray > Hidden*.
 
 ## Known limitations
 
-- **Apps that draw their own title bars**, such as Chrome and Electron apps
-  (Slack, VS Code), don't get XP title bars. In Chrome, right-click an empty
+- **Apps that draw their own title bars**, such as Chrome, Electron apps
+  (Slack, VS Code) and GTK 4 apps, don't get XP title bars (GTK 3 apps do,
+  with `gtk3-nocsd`). In Chrome, right-click an empty
   part of the tab strip and tick **Use system title bar and borders**. In VS
   Code, set `"window.titleBarStyle": "native"`.
 - **Some tray icons can't be restyled.** App icons that send their own picture

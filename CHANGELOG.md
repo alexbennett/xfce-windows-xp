@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Start menu: no My Music or Help and Support entries.
+- `gtk3-nocsd` recommended: GTK 3 apps that draw their own title bar (Help,
+  Archive Manager, Disks, ...) get the XP title bar and a beige toolbar.
 - Install and uninstall with one `curl ... | bash` command; README rewritten
   around it, with screenshots.
 - Start menu: `name` setting for the header; the Internet entry always picks a

@@ -60,6 +60,9 @@ fi
 if ! fc-list 2>/dev/null | grep -i "Liberation Sans" >/dev/null; then
   warn "fonts-liberation not installed; titles will use a fallback font"
 fi
+if ! command -v gtk3-nocsd >/dev/null; then
+  warn "optional: sudo apt install gtk3-nocsd, so GTK 3 apps that draw their own title bar get XP title bars"
+fi
 if [ "$APPLY" = 1 ] && [ "${XDG_CURRENT_DESKTOP:-}" != "XFCE" ]; then
   warn "this isn't an XFCE session; files will be installed but settings only apply inside XFCE"
 fi
