@@ -13,6 +13,7 @@ import argparse
 import os
 import re
 import shutil
+import struct
 import subprocess
 
 import cairo
@@ -22,6 +23,52 @@ gi.require_version('Rsvg', '2.0')
 from gi.repository import Rsvg  # noqa: E402
 
 NOMINAL = [24, 32, 36, 48, 64, 72, 96]
+
+# Built cursors replaced by a link to another one (upstream art is wrong)
+REPLACE = {'col-resize': 'size_hor', 'row-resize': 'size_ver'}
+
+# Upstream aliases overridden after the fact: name -> better targets, best first
+PREFER = {'grabbing': ['openhand'], 'closedhand': ['openhand']}  # no closed hand in this theme
+
+# Standard names apps ask for (CSS, freedesktop, X11) -> existing cursors to
+# fall back to, best first. Only used when the theme lacks the name.
+FALLBACKS = {
+    'ew-resize': ['size_hor'], 'ns-resize': ['size_ver'],
+    'nesw-resize': ['size_bdiag'], 'nwse-resize': ['size_fdiag'],
+    'e-resize': ['right_side', 'size_hor'], 'w-resize': ['left_side', 'size_hor'],
+    'n-resize': ['top_side', 'size_ver'], 's-resize': ['bottom_side', 'size_ver'],
+    'ne-resize': ['top_right_corner', 'size_bdiag'], 'sw-resize': ['bottom_left_corner', 'size_bdiag'],
+    'nw-resize': ['top_left_corner', 'size_fdiag'], 'se-resize': ['bottom_right_corner', 'size_fdiag'],
+    'sb_h_double_arrow': ['size_hor'], 'sb_v_double_arrow': ['size_ver'],
+    'h_double_arrow': ['size_hor'], 'v_double_arrow': ['size_ver'],
+    'split_h': ['col-resize'], 'split_v': ['row-resize'],
+    'left_ptr': ['default'], 'arrow': ['default'], 'top_left_arrow': ['default'],
+    'pointer': ['hand2', 'hand1'], 'hand1': ['pointer'], 'hand2': ['pointer'],
+    'text': ['xterm'], 'xterm': ['text'], 'ibeam': ['text'],
+    'wait': ['watch'], 'watch': ['wait'], 'progress': ['left_ptr_watch', 'wait'],
+    'left_ptr_watch': ['progress'], 'help': ['question_arrow'], 'question_arrow': ['help'],
+    'move': ['fleur', 'dnd-move'], 'fleur': ['all-scroll', 'move'], 'all-scroll': ['fleur'],
+    'grab': ['openhand', 'pointer'], 'openhand': ['grab'],
+    'grabbing': ['closedhand', 'grab', 'openhand', 'fleur'], 'closedhand': ['grabbing'],
+    'not-allowed': ['crossed_circle', 'no-drop'], 'no-drop': ['not-allowed'],
+    'crosshair': ['cross'], 'cross': ['crosshair'], 'cell': ['crosshair'],
+    'copy': ['dnd-copy'], 'alias': ['dnd-link'], 'context-menu': ['default'],
+    'vertical-text': ['text'], 'zoom-in': ['zoom'], 'zoom-out': ['zoom'],
+    'dnd-none': ['default'], 'dnd-move': ['move'], 'dnd-copy': ['copy'], 'dnd-link': ['alias'],
+    'center_ptr': ['default'], 'pencil': ['handwriting'], 'X_cursor': ['x-cursor', 'not-allowed'],
+}
+STANDARD = ['default', 'pointer', 'text', 'wait', 'progress', 'help', 'crosshair', 'move',
+            'not-allowed', 'grab', 'grabbing', 'all-scroll', 'col-resize', 'row-resize',
+            'ew-resize', 'ns-resize', 'nesw-resize', 'nwse-resize', 'e-resize', 'w-resize',
+            'n-resize', 's-resize', 'ne-resize', 'nw-resize', 'se-resize', 'sw-resize',
+            'left_ptr', 'xterm', 'watch', 'left_ptr_watch', 'hand2', 'sb_h_double_arrow',
+            'sb_v_double_arrow', 'split_h', 'split_v', 'context-menu', 'copy', 'alias', 'cell',
+            'no-drop', 'vertical-text', 'zoom-in', 'zoom-out', 'dnd-none', 'dnd-move']
+# Cursors whose arrows must run left-right (wide) or up-down (tall)
+HORIZONTAL = ['col-resize', 'ew-resize', 'e-resize', 'w-resize', 'sb_h_double_arrow',
+              'h_double_arrow', 'split_h', 'size_hor', 'left_side', 'right_side']
+VERTICAL = ['row-resize', 'ns-resize', 'n-resize', 's-resize', 'sb_v_double_arrow',
+            'v_double_arrow', 'split_v', 'size_ver', 'top_side', 'bottom_side']
 
 
 def lighten_shadows(svg_text, factor):
@@ -59,6 +106,7 @@ def main():
     svg_dir = os.path.join(out, 'svg')
     png_dir = os.path.join(out, 'png')
     cur_dir = os.path.join(out, 'cursors')
+    shutil.rmtree(cur_dir, ignore_errors=True)   # no stale links from an older build
     for d in (svg_dir, png_dir, cur_dir):
         os.makedirs(d, exist_ok=True)
     for f in os.listdir(os.path.join(src, 'svg')):
@@ -105,25 +153,83 @@ def main():
             fh.write('\n'.join(out_lines) + '\n')
         subprocess.run(['xcursorgen', cfg_out, os.path.join(cur_dir, name)], check=True)
 
+    # Upstream drew col-resize and row-resize swapped (col-resize points up and
+    # down); point them at the plain left-right / up-down arrows instead
+    for name, target in REPLACE.items():
+        p = os.path.join(cur_dir, name)
+        if os.path.lexists(os.path.join(cur_dir, target)):
+            if os.path.lexists(p):
+                os.remove(p)
+            os.symlink(target, p)
     # Cursors without artwork fall back to the arrow
     for name in missing:
-        if os.path.exists(os.path.join(cur_dir, 'default')):
+        if os.path.exists(os.path.join(cur_dir, 'default')) and not os.path.lexists(os.path.join(cur_dir, name)):
             os.symlink('default', os.path.join(cur_dir, name))
-    # Aliases (other names apps ask for)
+    # Aliases: upstream's list, then the standard names apps ask for. Repeat
+    # until nothing changes, so aliases of aliases resolve too.
+    aliases = []
     with open(os.path.join(src, 'cursorList')) as fh:
-        for line in fh:
-            parts = line.split()
-            if len(parts) != 2:
-                continue
-            alias, target = parts
+        aliases += [tuple(line.split()) for line in fh if len(line.split()) == 2]
+    aliases += [(name, t) for name, targets in FALLBACKS.items() for t in targets]
+    changed = True
+    while changed:
+        changed = False
+        for alias, target in aliases:
             a = os.path.join(cur_dir, alias)
-            if not os.path.lexists(a) and os.path.lexists(os.path.join(cur_dir, target)):
+            if not os.path.lexists(a) and os.path.exists(os.path.join(cur_dir, target)):
                 os.symlink(target, a)
+                changed = True
+    # A few upstream aliases have a better match here
+    for name, targets in PREFER.items():
+        target = next((t for t in targets if os.path.exists(os.path.join(cur_dir, t))), None)
+        p = os.path.join(cur_dir, name)
+        if target and os.path.realpath(p) != os.path.realpath(os.path.join(cur_dir, target)):
+            if os.path.lexists(p):
+                os.remove(p)
+            os.symlink(target, p)
     with open(os.path.join(out, 'index.theme'), 'w') as fh:
         fh.write('[Icon Theme]\nName=ModernXP\nComment=Windows XP style cursors\n')
     shutil.rmtree(svg_dir)
     print(f'built {len(os.listdir(cur_dir))} cursors' +
           (f' ({len(missing)} use the arrow: {", ".join(missing)})' if missing else ''))
+    problems = check(cur_dir)
+    for p in problems:
+        print('  warning:', p)
+
+
+def load_xcursor(path, want=32):
+    """First image closest to `want` px from an Xcursor file, as (width, height, alpha bytes)."""
+    with open(path, 'rb') as fh:
+        data = fh.read()
+    count = struct.unpack_from('<I', data, 12)[0]
+    best = None
+    for i in range(count):
+        typ, size, pos = struct.unpack_from('<III', data, 16 + i * 12)
+        if typ == 0xfffd0002 and (best is None or abs(size - want) < abs(best[0] - want)):
+            best = (size, pos)
+    w, h = struct.unpack_from('<II', data, best[1] + 16)
+    px = data[best[1] + 36: best[1] + 36 + w * h * 4]
+    return w, h, px[3::4]
+
+
+def check(cur_dir):
+    """Every standard name exists, and left-right / up-down cursors point the right way."""
+    problems = [f'missing {n}' for n in sorted(STANDARD) if not os.path.exists(os.path.join(cur_dir, n))]
+    for names, want in ((HORIZONTAL, 'wide'), (VERTICAL, 'tall')):
+        for n in names:
+            p = os.path.join(cur_dir, n)
+            if not os.path.exists(p):
+                continue
+            w, h, alpha = load_xcursor(p)
+            # artwork extent from solid pixels (shadows are faint)
+            pts = [(i % w, i // w) for i, a in enumerate(alpha) if a > 200]
+            if not pts:
+                continue
+            xs, ys = [x for x, _ in pts], [y for _, y in pts]
+            got = 'wide' if max(xs) - min(xs) > max(ys) - min(ys) else 'tall'
+            if got != want:
+                problems.append(f'{n} is drawn {got}, should be {want}')
+    return problems
 
 
 if __name__ == '__main__':

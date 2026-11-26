@@ -10,6 +10,11 @@
 - Qt apps (ksnip, VLC, ...) are drawn at 2x on HiDPI screens too: a marked
   block in `~/.xprofile` for XFCE sessions, and the screenshot button and keys
   start Qt screenshot tools at 2x right away.
+- Cursors: column/row resize pointers (and split_h/split_v) pointed the wrong
+  way because upstream swapped their artwork; the build now maps them to the
+  left-right / up-down arrows, fills in missing standard names (ew-resize,
+  ns-resize, the diagonals, grab/grabbing, ...) and checks every left-right
+  and up-down cursor's direction.
 - Apps whose header bar ends up inside an XP-titled window (Tilix with its own
   title bar off) get a beige XP toolbar with flat buttons instead of a second
   blue title bar.
