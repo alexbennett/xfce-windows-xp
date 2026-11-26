@@ -147,11 +147,13 @@ set_b xfce4-panel /plugins/plugin-4/single-row true
 set_b xfce4-panel /plugins/plugin-4/hide-new-items true
 set_strings xfce4-panel /plugins/plugin-4/known-items \
   nm-applet blueman livepatch software-update-available
-set_strings xfce4-panel /plugins/plugin-4/known-legacy-items \
-  "nm-applet" "network" "ibus panel" "system-config-printer"
-# The printer helper draws a fixed 22px icon that never fits; ibus shows "EN"
-set_strings xfce4-panel /plugins/plugin-4/hidden-legacy-items \
-  "ibus panel" "system-config-printer"
+# Old-style (XEmbed) tray icons from GTK's StatusIcon draw at double size on
+# 2x screens and get cropped, so these go behind the arrow too: the printer
+# helper, Evolution's reminders clock, ibus's "EN", and the power manager's own
+# icon (the battery plugin already shows it).
+legacy_hidden=("ibus panel" "system-config-printer" "reminders" "evolution-alarm-notify" "xfce4-power-manager")
+set_strings xfce4-panel /plugins/plugin-4/known-legacy-items "nm-applet" "network" "${legacy_hidden[@]}"
+set_strings xfce4-panel /plugins/plugin-4/hidden-legacy-items "${legacy_hidden[@]}"
 
 # 9: screenshot button, sitting with the tray icons
 if [ -n "$shot_cmd" ]; then

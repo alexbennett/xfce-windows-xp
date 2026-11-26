@@ -15,6 +15,9 @@
   left-right / up-down arrows, fills in missing standard names (ew-resize,
   ns-resize, the diagonals, grab/grabbing, ...) and checks every left-right
   and up-down cursor's direction.
+- Tray: Evolution's reminders clock and the power manager's own icon join the
+  printer and "EN" behind the arrow; these old-style tray icons draw at double
+  size on 2x screens and get cropped.
 - Apps whose header bar ends up inside an XP-titled window (Tilix with its own
   title bar off) get a beige XP toolbar with flat buttons instead of a second
   blue title bar.
