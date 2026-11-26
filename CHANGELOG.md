@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Install and uninstall with one `curl ... | bash` command; README rewritten
+  around it, with screenshots.
+- Start menu: `name` setting for the header; the Internet entry always picks a
+  web browser (some apps register themselves for https links).
+- Installer: reloads only the panel and desktop of its own session, no longer
+  waits on a desktop it starts itself, and sets the wallpaper on screens that
+  report no name (some virtual machines).
 - Start menu: pin folders in the right column under My Computer (`places` in
   `~/.config/xp-start-menu/config.json`).
 - Taskbar: screenshot button in the tray (XP camera icon, same size as the

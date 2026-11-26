@@ -70,11 +70,27 @@ def load_config():
         return {}
 
 
+def is_browser(info):
+    return info is not None and info.get_id() and 'WebBrowser' in (info.get_categories() or '')
+
+
+def web_browser():
+    """The default web browser; if the link handler isn't a browser (some apps
+    register for https links), the first installed browser instead."""
+    default = Gio.AppInfo.get_default_for_uri_scheme('https')
+    if is_browser(default):
+        return default
+    for info in Gio.AppInfo.get_recommended_for_type('x-scheme-handler/https') + Gio.AppInfo.get_all():
+        if is_browser(info) and info.should_show():
+            return info
+    return default
+
+
 def default_pinned():
     """XP pinned the web browser and e-mail; here: default browser and file manager."""
     pinned = []
-    browser = Gio.AppInfo.get_default_for_uri_scheme('https')
-    if browser is not None and browser.get_id():
+    browser = web_browser()
+    if browser is not None:
         pinned.append((browser.get_id(), 'Internet', browser.get_name()))
     for app_id in FILE_MANAGERS:
         info = app_info(app_id)

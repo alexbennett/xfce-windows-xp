@@ -42,6 +42,12 @@ XPROFILE_END="# <<< $XP_NAME <<<"
 XP_CHANNELS="xsettings xfwm4 xfce4-panel xfce4-desktop xfce4-keyboard-shortcuts xfce4-power-manager"
 XFCONF_XML_DIR="$XP_CONFIG/xfce4/xfconf/xfce-perchannel-xml"
 
+# on_bus NAME: is NAME (e.g. org.xfce.Panel) running in this session?
+on_bus() {
+  gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+    --method org.freedesktop.DBus.NameHasOwner "$1" 2>/dev/null | grep -q true
+}
+
 say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }

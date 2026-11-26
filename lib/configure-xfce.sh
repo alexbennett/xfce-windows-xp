@@ -46,8 +46,10 @@ set_i xfwm4 /general/workspace_count 1
 set_b xfwm4 /general/use_compositing true
 
 # --- Desktop: wallpaper on every monitor, Home and Trash icons ----------------
+# (connector names like eDP-1, plus monitor0, monitor1, ... which xfdesktop
+# uses when a screen reports no name, as in some virtual machines)
 monitors=$( {
-  xrandr --query 2>/dev/null | awk '/ connected/ {print $1}'
+  xrandr --query 2>/dev/null | awk '/ connected/ {print $1; print n++}'
   q -c xfce4-desktop -l 2>/dev/null | sed -n 's|^/backdrop/screen0/monitor\([^/]*\)/.*|\1|p'
 } | sort -u)
 for mon in $monitors; do

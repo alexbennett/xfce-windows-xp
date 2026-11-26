@@ -67,9 +67,7 @@ if [ -f "$XPROFILE" ]; then
   [ -s "$XPROFILE" ] || rm -f "$XPROFILE"
 fi
 
-if [ -n "${DISPLAY:-}" ] && pgrep -u "$(id -u)" -x xfce4-panel >/dev/null; then
-  xfce4-panel -r >/dev/null 2>&1 &
-fi
+if on_bus org.xfce.Panel; then xfce4-panel -r >/dev/null 2>&1 & fi
 rm -rf "$XP_DATA"
 say "Done. Log out and back in to finish restoring the previous look."
 # downloaded artwork and the repo copy (this script may be running from it)

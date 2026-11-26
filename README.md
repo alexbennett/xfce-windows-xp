@@ -1,153 +1,138 @@
 # XP Luna for XFCE
 
 Make an XFCE desktop look and feel like Windows XP's classic blue **Luna**
-theme: the green Start button and an XP-style Start menu, blue taskbar with
-rounded window buttons, the light-blue notification area, Luna title bars,
-XP icons and cursors, and XP-style menus and dropdowns, all crisp on HiDPI
-screens.
+theme: the green Start button and XP Start menu, the blue taskbar and
+light-blue tray, Luna title bars, XP icons and cursors, and XP-style menus.
+Sharp on both normal and HiDPI screens.
 
-This repo holds only the glue: an installer, a Start menu, stylesheets and a
-few build tools. The XP artwork comes from existing open-source projects and is
-downloaded at install time, pinned to the versions this release was tested
-with (see [Credits](#credits)).
+![Start menu open over a file manager window, with the XP taskbar](docs/screenshots/start-menu.png)
 
 > Not affiliated with or endorsed by Microsoft. Windows and Windows XP are
 > trademarks of Microsoft Corporation.
 
-## What you get
-
-- **Taskbar**: green `start` button with the XP flag; one rounded blue button
-  per window (minimized windows aren't dimmed, as on XP); a light-blue tray with
-  XP's dark-and-light left edge, the volume, battery and clock (`5:24 PM`).
-  App tray icons sit behind the arrow, like XP's "Hide inactive icons". A
-  camera button in the tray takes a screenshot, and Print Screen (region),
-  Alt+Print (window) and Shift+Print (full screen) work with whichever of
-  xfce4-screenshooter, ksnip, Flameshot or GNOME Screenshot is installed.
-- **Start menu** (`xp-start-menu`): blue header with your picture and name,
-  pinned browser and file manager, your most-used apps, an **All Programs**
-  cascade, My Documents / My Pictures / My Music / My Computer, Control Panel,
-  Printers and Faxes, Help and Support, Search, Run..., and Log Off / Turn Off
-  Computer. Opens from the Start button or the Windows key.
-- **Windows**: Luna title bars with the app's icon at the left and XP's
-  minimize / maximize / close buttons. On 2x screens the borders are
-  pixel-doubled so they stay sharp.
-- **Icons and cursors**: XP icon theme with XP artwork mapped onto XFCE and
-  GNOME tools; every tray icon the same size; ModernXP cursors at every size
-  (big enough on HiDPI) with a lighter drop shadow.
-- **Menus and dropdowns** in GTK 3 apps: white menus with a grey border, drop-down
-  lists that open straight down with a black outline, XP-style popover menus.
-- **Desktop**: green-hills wallpaper, Home and Trash icons.
-
-## Requirements
-
-- XFCE 4.18 on X11 (tested on Ubuntu 24.04 with a 2x HiDPI laptop screen;
-  1x screens should work but are less tested).
-- Packages (Ubuntu/Debian):
-
-  ```bash
-  sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins
-  ```
-
-  The volume and battery plugins are optional; the taskbar leaves them out if
-  they aren't installed.
-
 ## Install
 
-Run it from inside your XFCE session:
+You need XFCE 4.18 on X11 (tested on Ubuntu 24.04). Run these inside your
+XFCE session.
+
+1. Install the dependencies:
+
+   ```bash
+   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins
+   ```
+
+2. Run the installer:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/install.sh | bash
+   ```
+
+3. Log out and back in, so every app picks up the new theme and cursor.
+
+The installer saves your current XFCE settings first, so you can undo it. It
+picks 2x scaling automatically on screens 2560px wide or more. To choose
+yourself, pass options after `bash -s --`:
 
 ```bash
-git clone https://github.com/alexbennett/xfce-windows-xp.git
-cd xfce-windows-xp
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/install.sh | bash -s -- --scale 2
 ```
-
-Then log out and back in once, so every app picks up the new cursor and theme.
-
-Options:
 
 | Option | Effect |
 | --- | --- |
-| `--scale 1` / `--scale 2` | Force normal or 2x HiDPI scaling. By default it's 2x when the main screen is 2560px wide or more. |
-| `--no-apply` | Only install the files; don't change any XFCE settings. |
+| `--scale 1` / `--scale 2` | Normal or 2x HiDPI scaling. |
+| `--no-apply` | Install the files only; don't change any XFCE settings. |
 
-Re-running `./install.sh` is safe; it refreshes everything.
+Running the installer again is safe; it refreshes everything.
 
 ## Uninstall
 
 ```bash
-./uninstall.sh
+curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/uninstall.sh | bash
 ```
 
-Before its first run, the installer saves the XFCE settings it's about to
-change (and your `gtk.css` / GTK 4 theme files) to
-`~/.local/share/xp-luna-xfce/backup`. The uninstaller puts those back and
-removes only the files the installer created.
+This puts back the XFCE settings saved before the first install and removes
+the files the installer added. Then log out and back in.
+
+## What you get
+
+![An XP-style dropdown menu in a file manager window](docs/screenshots/menus.png)
+
+![Close-up of the taskbar: Start button, window button and tray](docs/screenshots/taskbar.png)
+
+- **Taskbar**: green Start button; one rounded blue button per window; a
+  light-blue tray with the volume, battery and clock (`5:24 PM`). App tray
+  icons sit behind the arrow, like XP's "Hide inactive icons".
+- **Start menu**: your picture and name, pinned browser and file manager,
+  most-used apps, an **All Programs** cascade, My Documents / My Pictures /
+  My Music / My Computer, Control Panel, Search, Run..., and Log Off /
+  Turn Off Computer. Opens from the Start button or the Windows key.
+- **Windows**: Luna title bars with the app's icon and XP's buttons.
+- **Icons and cursors**: the XP icon theme, with XP artwork for built-in XFCE
+  and GNOME tools, and XP cursors at every size.
+- **Menus**: XP-style menus, drop-down lists and popover menus in GTK 3 apps.
+- **Screenshots**: a camera button in the tray; Print Screen (area),
+  Alt+Print (window) and Shift+Print (full screen) use whichever of
+  xfce4-screenshooter, ksnip, Flameshot or GNOME Screenshot is installed.
+- **Desktop**: green-hills wallpaper with Home and Trash icons.
 
 ## What the installer changes
 
-- **Files** (all in your home folder): `~/.themes/Windows XP Luna` (+ `-xhdpi`),
-  `~/.icons/Windows-XP`, `~/.icons/ModernXP`, `~/.local/bin/xp-start-menu`,
-  `~/.config/gtk-3.0/xp-luna.css` (loaded by one `@import` line added to
-  `gtk.css`), links in `~/.config/gtk-4.0`, and the wallpaper in
-  `~/.local/share/backgrounds/xp-luna-xfce`.
-- **XFCE settings**: appearance (theme, icons, cursor, font, scaling), window
-  manager (theme, title font, button layout, one workspace), desktop (wallpaper,
-  icons), **the panel layout is replaced** with the single XP taskbar, the
-  Windows key opens the Start menu, Win+E the file manager and Print Screen the
-  screenshot tool, and the battery shows an icon without a percentage.
-- **Qt apps** (ksnip, VLC, ...) on 2x screens: a marked block in `~/.xprofile`
-  sets `QT_SCALE_FACTOR=2` in XFCE sessions from the next login, because XFCE's
-  scaling only reaches GTK apps. Other lines in that file are left alone.
-- **Optional app tweaks**, only if installed: Tilix uses the XP title bar
-  instead of its own header bar; ibus doesn't put an "EN" icon in the tray.
+- **Files**, all in your home folder: the theme, icons and cursors in
+  `~/.themes` and `~/.icons`, the Start menu in `~/.local/bin`, a stylesheet
+  in `~/.config/gtk-3.0` (added to `gtk.css` with one line), and the wallpaper.
+- **XFCE settings**: appearance, window manager and desktop settings.
+  **Your panels are replaced** with the single XP taskbar. The Windows key
+  opens the Start menu, Win+E the file manager, and Print Screen takes
+  screenshots.
+- **On 2x screens**, Qt apps (VLC, ksnip, ...) are scaled to match, from the
+  next login, through a marked block in `~/.xprofile`.
+- **Small app tweaks**, only if the app is installed: Tilix uses the XP title
+  bar, and ibus doesn't add an "EN" icon to the tray.
 
 ## Customizing
 
-- **Start menu**: create `~/.config/xp-start-menu/config.json`:
+**Start menu**: create `~/.config/xp-start-menu/config.json`. Every key is
+optional:
 
-  ```json
-  {
-    "pinned": [["firefox.desktop", "Internet", "Mozilla Firefox"],
-               ["thunar.desktop", "Files", "Thunar"]],
-    "frequent": ["xfce4-terminal.desktop", "mousepad.desktop"],
-    "max_frequent": 6,
-    "places": ["~/Projects", ["~/Downloads/inbox", "Inbox"]]
-  }
-  ```
+```json
+{
+  "name": "Alex",
+  "pinned": [["firefox.desktop", "Internet", "Mozilla Firefox"],
+             ["thunar.desktop", "Files", "Thunar"]],
+  "frequent": ["xfce4-terminal.desktop", "mousepad.desktop"],
+  "places": ["~/Projects", ["~/Downloads/inbox", "Inbox"]]
+}
+```
 
-  - `pinned`: bold apps at the top left (desktop file, title, subtitle).
-    Without it: your default browser and file manager.
-  - `frequent`: apps that top up the most-used list, which otherwise learns
-    from what you open.
-  - `places`: folders pinned in the right column under My Computer, as a path
-    or `[path, label]`.
-- **Tray**: click the arrow to show hidden icons. To keep an app's icon visible,
-  remove it from *Panel Preferences > Items > Status Tray Plugin > Hidden*.
-- **Taskbar height**: *Panel Preferences > Display > Row size* (34 by default).
+| Key | Effect |
+| --- | --- |
+| `name` | Name in the blue header (default: your account name). |
+| `pinned` | Bold apps at the top left: desktop file, title, subtitle (default: your browser and file manager). |
+| `frequent` | Apps that fill the most-used list until it learns what you use. |
+| `places` | Folders in the right column under My Computer: a path, or `[path, label]`. |
+
+**Tray**: click the arrow to show hidden icons. To keep an app's icon always
+visible, remove it from *Panel Preferences > Items > Status Tray > Hidden*.
+
+**Taskbar height**: *Panel Preferences > Display > Row size* (34 by default).
 
 ## Known limitations
 
-- **Apps that draw their own title bars** (Chrome, Electron apps such as
-  Slack, VS Code or Claude) don't get XP title bars. In Chrome, right-click an
-  empty part of the tab strip and tick **Use system title bar and borders**. In
-  VS Code, set `"window.titleBarStyle": "native"`.
-- **App tray icons** that send their own picture (Slack, Synergy, ...) can't be
-  restyled or resized by the theme; that's why app icons go behind the arrow.
-- **The printer tray icon** draws itself at a fixed 22px and doesn't fit, so
-  it's hidden behind the arrow too.
-- **Old-style tray icons** (Evolution's reminders clock, the printer helper)
-  are cropped on 2x screens by GTK; they're kept behind the arrow. The tray's
-  arrow also stays to the right of the tray icons, where XFCE places it, rather
-  than at the far left as on XP.
-- **The network menu** may open with scroll arrows the first time after login;
-  the network applet adds its entries after the menu is measured. It opens
-  normally after that.
-- **GTK 4 / libadwaita apps** only partly follow the theme.
-- **Qt apps** are scaled but keep their own (non-XP) look.
+- **Apps that draw their own title bars**, such as Chrome and Electron apps
+  (Slack, VS Code), don't get XP title bars. In Chrome, right-click an empty
+  part of the tab strip and tick **Use system title bar and borders**. In VS
+  Code, set `"window.titleBarStyle": "native"`.
+- **Some tray icons can't be restyled.** App icons that send their own picture
+  keep their own look, and older-style icons (Evolution's reminders, the
+  printer helper) are cropped on 2x screens. Both kinds sit behind the arrow.
+- **The tray arrow** sits to the right of the tray icons, where XFCE puts it,
+  rather than at the far left as on XP.
+- **Qt and GTK 4 apps** follow the scaling but only partly follow the theme.
 
 ## Credits
 
-Downloaded by the installer, not included in this repo:
+The artwork is downloaded by the installer, pinned to tested versions, and is
+not included in this repo:
 
 - GTK, window and panel theme: [B00merang-Project/Windows-XP](https://github.com/B00merang-Project/Windows-XP) (GPL-3.0)
 - Icon theme: [B00merang-Artwork/Windows-XP](https://github.com/B00merang-Artwork/Windows-XP) (GPL-2.0)
@@ -156,7 +141,10 @@ Downloaded by the installer, not included in this repo:
 - Wallpaper: ["A hill covered with green grass"](https://commons.wikimedia.org/wiki/File:A_hill_covered_with_green_grass.jpg)
   by arifovic Jelic Zora, via Wikimedia Commons ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0))
 
+The screenshots show that artwork.
+
 ## License
 
-The scripts, Start menu and stylesheets in this repo are under the Apache
-License 2.0 (see [LICENSE](LICENSE)). The downloaded artwork keeps its own licenses above.
+The scripts, Start menu and stylesheets in this repo are licensed under the
+[Apache License 2.0](LICENSE). The downloaded artwork keeps its own licenses,
+listed above.

@@ -223,10 +223,9 @@ if [ "$APPLY" = 1 ]; then
   # shellcheck source=lib/configure-xfce.sh
   . "$REPO/lib/configure-xfce.sh"
   set -e
-  if [ -n "${DISPLAY:-}" ]; then
-    if pgrep -u "$(id -u)" -x xfce4-panel >/dev/null; then xfce4-panel -r >/dev/null 2>&1 & fi
-    if pgrep -u "$(id -u)" -x xfdesktop >/dev/null; then xfdesktop --reload >/dev/null 2>&1 || true; fi
-  fi
+  # reload the panel and desktop of this session (if they're running in it)
+  if on_bus org.xfce.Panel; then xfce4-panel -r >/dev/null 2>&1 & fi
+  if on_bus org.xfce.xfdesktop; then xfdesktop --reload >/dev/null 2>&1 & fi
 fi
 
 say "Done. Log out and back in once so every app picks up the new cursor and theme."
