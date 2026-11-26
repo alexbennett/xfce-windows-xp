@@ -7,6 +7,9 @@
 - Taskbar: screenshot button in the tray (XP camera icon, same size as the
   other tray icons); Print / Alt+Print / Shift+Print take region, window and
   full-screen screenshots with the installed screenshot tool.
+- Apps whose header bar ends up inside an XP-titled window (Tilix with its own
+  title bar off) get a beige XP toolbar with flat buttons instead of a second
+  blue title bar.
 
 ## v0
 

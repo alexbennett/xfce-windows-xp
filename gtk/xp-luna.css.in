@@ -169,3 +169,47 @@ popover separator {
 #gtk-combobox-popup-window > scrolledwindow.frame {
   border: 1px solid #000000;
 }
+
+/* ===== Toolbars inside windows ===== */
+/* A header bar inside a window that already has an XP title bar (for example
+   Tilix with its own title bar turned off) is a toolbar, not a second blue
+   title bar: beige like Explorer's toolbar, with flat buttons that only show
+   a frame on hover. Apps that draw their own title bar (.csd) keep theirs. */
+window:not(.csd) headerbar,
+window:not(.csd) headerbar:backdrop {
+  min-height: 0;
+  padding: 2px 4px;
+  border: none;
+  border-bottom: 1px solid #d0ccb6;
+  border-radius: 0;
+  box-shadow: inset 0 1px #ffffff;
+  background-color: #ece9d8;
+  background-image: linear-gradient(to bottom, #f8f7f2, #ece9d8 70%, #e5e1cd);
+  color: #000000;
+}
+window:not(.csd) headerbar .title,
+window:not(.csd) headerbar .subtitle {
+  color: #000000;
+  text-shadow: none;
+}
+window:not(.csd) headerbar button,
+window:not(.csd) headerbar button:backdrop {
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  box-shadow: none;
+  background-color: transparent;
+  background-image: none;
+}
+window:not(.csd) headerbar button:hover {
+  border-color: #b9b59f;
+  box-shadow: inset 0 1px #ffffff;
+  background-image: linear-gradient(to bottom, #ffffff, #f1efe6);
+}
+window:not(.csd) headerbar button:active,
+window:not(.csd) headerbar button:checked {
+  border-color: #a39f8a;
+  box-shadow: inset 1px 1px 1px rgba(0, 0, 0, 0.12);
+  background-image: none;
+  background-color: #e3dfcb;
+}
