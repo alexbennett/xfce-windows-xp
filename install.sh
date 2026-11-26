@@ -1,15 +1,31 @@
 #!/usr/bin/env bash
 # Install the XP Luna look for XFCE. Safe to re-run.
 #
-#   ./install.sh               install and apply to the running XFCE session
+#   curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/install.sh | bash
+#   ./install.sh               (from a checkout) install and apply to this XFCE session
 #   ./install.sh --scale 2     force 2x HiDPI scaling (default: auto)
 #   ./install.sh --no-apply    install files only; don't change XFCE settings
+#   (options with curl: ... | bash -s -- --scale 2)
 #
 # Before the first install, the settings it changes are saved and can be put
 # back with ./uninstall.sh.
 set -euo pipefail
 
-REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Run as `curl ... | bash` there's no checkout next to this script, so fetch
+# the repo (XP_REF: branch or tag, default main) and run install.sh from there.
+XP_REPO_URL="${XP_REPO_URL:-https://github.com/alexbennett/xfce-windows-xp.git}"
+XP_REF="${XP_REF:-main}"
+SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd)" || SELF_DIR="$PWD"
+if [ ! -f "$SELF_DIR/lib/common.sh" ]; then
+  command -v git >/dev/null || { echo "error: git is needed: sudo apt install git" >&2; exit 1; }
+  src="${XDG_CACHE_HOME:-$HOME/.cache}/xp-luna-xfce/repo"
+  echo "==> Downloading xfce-windows-xp ($XP_REF)"
+  rm -rf "$src"
+  mkdir -p "$(dirname "$src")"
+  git clone -q --depth 1 --branch "$XP_REF" "$XP_REPO_URL" "$src"
+  exec bash "$src/install.sh" "$@"
+fi
+REPO="$SELF_DIR"
 # shellcheck source=lib/common.sh
 . "$REPO/lib/common.sh"
 
@@ -20,7 +36,7 @@ while [ $# -gt 0 ]; do
     --scale) SCALE="${2:-}"; shift 2 ;;
     --scale=*) SCALE="${1#*=}"; shift ;;
     --no-apply) APPLY=0; shift ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$REPO/install.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $1 (try --help)" ;;
   esac
 done
