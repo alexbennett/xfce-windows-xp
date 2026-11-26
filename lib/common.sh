@@ -1,0 +1,41 @@
+# shellcheck shell=bash disable=SC2034
+# Shared settings and helpers for install.sh and uninstall.sh
+# (the variables are used by the scripts that source this file).
+
+XP_NAME="xp-luna-xfce"
+XP_VERSION="0"
+
+XP_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+XP_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/$XP_NAME"
+XP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/$XP_NAME"
+XP_BACKUP="$XP_DATA/backup"           # state from before the first install
+XP_MANIFEST="$XP_DATA/installed-paths" # files/folders the installer created
+
+THEME_NAME="Windows XP Luna"
+ICON_NAME="Windows-XP"
+CURSOR_NAME="ModernXP"
+
+THEMES_DIR="$HOME/.themes"
+ICONS_DIR="$HOME/.icons"
+BIN_DIR="$HOME/.local/bin"
+APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+WALLPAPER_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/$XP_NAME"
+WALLPAPER="$WALLPAPER_DIR/hills.jpg"
+
+# Upstream artwork, pinned to the commits this release was tested with.
+UPSTREAM_THEME_URL="https://github.com/B00merang-Project/Windows-XP.git"
+UPSTREAM_THEME_REV="7637830906823af40a3cd7e7079be753d8b7d679"
+UPSTREAM_ICONS_URL="https://github.com/B00merang-Artwork/Windows-XP.git"
+UPSTREAM_ICONS_REV="24e95ad2b12c55dd11883ee7066525527d944039"
+UPSTREAM_CURSOR_URL="https://github.com/na0miluv/modernXP-cursor-theme.git"
+UPSTREAM_CURSOR_REV="daaff8f5b0095900b45baf88d230dfc4430bf342"
+WALLPAPER_URL="https://upload.wikimedia.org/wikipedia/commons/2/25/A_hill_covered_with_green_grass.jpg"
+WALLPAPER_PAGE="https://commons.wikimedia.org/wiki/File:A_hill_covered_with_green_grass.jpg"
+
+# xfconf channels the installer changes (backed up before the first install)
+XP_CHANNELS="xsettings xfwm4 xfce4-panel xfce4-desktop xfce4-keyboard-shortcuts xfce4-power-manager"
+XFCONF_XML_DIR="$XP_CONFIG/xfce4/xfconf/xfce-perchannel-xml"
+
+say()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mwarning:\033[0m %s\n' "$*" >&2; }
+die()  { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }

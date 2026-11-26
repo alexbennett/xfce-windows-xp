@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Install the XP Luna look for XFCE. Safe to re-run.
+#
+#   ./install.sh               install and apply to the running XFCE session
+#   ./install.sh --scale 2     force 2x HiDPI scaling (default: auto)
+#   ./install.sh --no-apply    install files only; don't change XFCE settings
+#
+# Before the first install, the settings it changes are saved and can be put
+# back with ./uninstall.sh.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+. "$REPO/lib/common.sh"
+
+SCALE=auto
+APPLY=1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --scale) SCALE="${2:-}"; shift 2 ;;
+    --scale=*) SCALE="${1#*=}"; shift ;;
+    --no-apply) APPLY=0; shift ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) die "unknown option: $1 (try --help)" ;;
+  esac
+done
+
+# --- Requirements ----------------------------------------------------------------
+missing=()
+for cmd in git curl python3 xcursorgen xfconf-query gsettings; do
+  command -v "$cmd" >/dev/null || missing+=("$cmd")
+done
+python3 - <<'PY' 2>/dev/null || missing+=("python3 GTK/Rsvg/cairo/Pillow modules")
+import gi, cairo, PIL
+gi.require_version('Gtk', '3.0'); gi.require_version('Rsvg', '2.0'); gi.require_version('GdkPixbuf', '2.0')
+from gi.repository import Gtk, Rsvg, GdkPixbuf
+PY
+if [ ${#missing[@]} -gt 0 ]; then
+  warn "missing: ${missing[*]}"
+  echo "On Ubuntu/Debian:  sudo apt install git curl x11-apps python3-gi python3-gi-cairo \\"
+  echo "                   python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation"
+  exit 1
+fi
+if ! fc-list 2>/dev/null | grep -i "Liberation Sans" >/dev/null; then
+  warn "fonts-liberation not installed; titles will use a fallback font"
+fi
+if [ "$APPLY" = 1 ] && [ "${XDG_CURRENT_DESKTOP:-}" != "XFCE" ]; then
+  warn "this isn't an XFCE session; files will be installed but settings only apply inside XFCE"
+fi
+
+if [ "$SCALE" = auto ]; then
+  SCALE=1
+  width=$(xrandr --query 2>/dev/null | awk '/ connected primary/ {split($4,a,"x"); print a[1]; exit}' || true)
+  [ -z "$width" ] && width=$(xrandr --query 2>/dev/null | awk '/ connected/ {split($3,a,"x"); print a[1]; exit}' || true)
+  [ "${width:-0}" -ge 2560 ] 2>/dev/null && SCALE=2
+fi
+case "$SCALE" in 1|2) ;; *) die "--scale must be 1 or 2" ;; esac
+say "XP Luna for XFCE v$XP_VERSION (scale ${SCALE}x)"
+
+mkdir -p "$XP_DATA" "$XP_CACHE"
+touch "$XP_MANIFEST"
+# track PATH: remember PATH for uninstall if it didn't exist before the first install
+track() {
+  if [ ! -e "$1" ] && [ ! -L "$1" ] && ! grep -qxF "$1" "$XP_MANIFEST"; then
+    echo "$1" >> "$XP_MANIFEST"
+  fi
+}
+
+# --- Back up current settings (first install only) ---------------------------------
+if [ ! -d "$XP_BACKUP" ]; then
+  say "Saving current settings to $XP_BACKUP"
+  mkdir -p "$XP_BACKUP/xfconf"
+  for ch in $XP_CHANNELS; do
+    if [ -f "$XFCONF_XML_DIR/$ch.xml" ]; then cp "$XFCONF_XML_DIR/$ch.xml" "$XP_BACKUP/xfconf/"
+    else touch "$XP_BACKUP/xfconf/$ch.absent"; fi
+  done
+  for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1; do
+    if [ -e "$XP_CONFIG/$f" ] || [ -L "$XP_CONFIG/$f" ]; then
+      mkdir -p "$XP_BACKUP/config/$(dirname "$f")"
+      cp -a "$XP_CONFIG/$f" "$XP_BACKUP/config/$f"
+    fi
+  done
+  : > "$XP_BACKUP/gsettings"
+  for key in "com.gexperts.Tilix.Settings window-style" "org.freedesktop.ibus.panel show-icon-on-systray"; do
+    # shellcheck disable=SC2086
+    if val=$(gsettings get $key 2>/dev/null); then echo "$key $val" >> "$XP_BACKUP/gsettings"; fi
+  done
+fi
+
+# --- Upstream artwork, pinned ------------------------------------------------------
+fetch() { # fetch NAME URL REV
+  local dir="$XP_CACHE/$1"
+  if [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null)" != "$3" ]; then
+    say "Downloading $1 artwork ($2)"
+    rm -rf "$dir"
+    git init -q "$dir"
+    git -C "$dir" remote add origin "$2"
+    git -C "$dir" fetch -q --depth 1 origin "$3"
+    git -C "$dir" checkout -q FETCH_HEAD
+  fi
+}
+fetch theme  "$UPSTREAM_THEME_URL"  "$UPSTREAM_THEME_REV"
+fetch icons  "$UPSTREAM_ICONS_URL"  "$UPSTREAM_ICONS_REV"
+fetch cursor "$UPSTREAM_CURSOR_URL" "$UPSTREAM_CURSOR_REV"
+
+# --- GTK + window theme --------------------------------------------------------------
+say "Installing the $THEME_NAME theme"
+mkdir -p "$THEMES_DIR"
+track "$THEMES_DIR/$THEME_NAME"
+rm -rf "${THEMES_DIR:?}/$THEME_NAME"
+cp -a "$XP_CACHE/theme/$THEME_NAME" "$THEMES_DIR/"
+# XP shows the window's own icon at the left of the title bar
+echo 'show_app_icon=true' >> "$THEMES_DIR/$THEME_NAME/xfwm4/themerc"
+# 2x copy of the window borders for HiDPI screens (pixel-doubled, crisp)
+track "$THEMES_DIR/$THEME_NAME-xhdpi"
+rm -rf "${THEMES_DIR:?}/$THEME_NAME-xhdpi"
+python3 "$REPO/tools/xfwm-hidpi.py" "$THEMES_DIR/$THEME_NAME/xfwm4" "$THEMES_DIR/$THEME_NAME-xhdpi/xfwm4"
+
+# --- Icons -----------------------------------------------------------------------------
+say "Installing the $ICON_NAME icons"
+mkdir -p "$ICONS_DIR"
+track "$ICONS_DIR/$ICON_NAME"
+rm -rf "${ICONS_DIR:?}/$ICON_NAME"
+mkdir -p "$ICONS_DIR/$ICON_NAME"
+(cd "$XP_CACHE/icons" && tar --exclude=.git -cf - .) | (cd "$ICONS_DIR/$ICON_NAME" && tar -xf -)
+rm -f "$ICONS_DIR/$ICON_NAME/icon-theme.cache"   # upstream cache is stale
+python3 "$REPO/tools/icon-overrides.py" "$ICONS_DIR/$ICON_NAME"
+
+# --- Cursors ---------------------------------------------------------------------------
+say "Building the $CURSOR_NAME cursors (every size, lighter shadow)"
+rm -rf "$XP_CACHE/cursor-build"
+python3 "$REPO/tools/build-cursors.py" "$XP_CACHE/cursor/src" "$XP_CACHE/cursor-build" --shadow-scale 0.5
+track "$ICONS_DIR/$CURSOR_NAME"
+rm -rf "${ICONS_DIR:?}/$CURSOR_NAME"
+mkdir -p "$ICONS_DIR/$CURSOR_NAME"
+cp -a "$XP_CACHE/cursor-build/cursors" "$XP_CACHE/cursor-build/index.theme" "$ICONS_DIR/$CURSOR_NAME/"
+
+# --- Wallpaper ---------------------------------------------------------------------------
+if [ ! -s "$WALLPAPER" ]; then
+  say "Downloading the wallpaper (Wikimedia Commons, CC BY-SA 3.0)"
+  track "$WALLPAPER_DIR"
+  mkdir -p "$WALLPAPER_DIR"
+  if curl -fsSL -A "$XP_NAME-installer/$XP_VERSION" -o "$WALLPAPER.part" "$WALLPAPER_URL"; then
+    mv "$WALLPAPER.part" "$WALLPAPER"
+  else
+    rm -f "$WALLPAPER.part"; warn "wallpaper download failed; skipping"
+  fi
+  printf 'Wallpaper: "A hill covered with green grass", Wikimedia Commons, CC BY-SA 3.0\n%s\n' \
+    "$WALLPAPER_PAGE" > "$WALLPAPER_DIR/CREDIT.txt"
+fi
+
+# --- Start menu ------------------------------------------------------------------------
+say "Installing the Start menu"
+mkdir -p "$BIN_DIR"
+track "$BIN_DIR/xp-start-menu"
+install -m 755 "$REPO/bin/xp-start-menu" "$BIN_DIR/xp-start-menu"
+# Caja's "browser" entry is MATE-only; show it in XFCE menus too
+if [ -f /usr/share/applications/caja-browser.desktop ]; then
+  mkdir -p "$APPS_DIR"
+  track "$APPS_DIR/caja-browser.desktop"
+  grep -v '^OnlyShowIn=' /usr/share/applications/caja-browser.desktop > "$APPS_DIR/caja-browser.desktop"
+fi
+
+# --- Taskbar styling and XP dropdowns (GTK 3), GTK 4 theme --------------------------------
+say "Installing taskbar and dropdown styles"
+mkdir -p "$XP_CONFIG/gtk-3.0"
+track "$XP_CONFIG/gtk-3.0/xp-luna.css"
+sed "s|@HOME@|$HOME|g" "$REPO/gtk/xp-luna.css.in" > "$XP_CONFIG/gtk-3.0/xp-luna.css"
+IMPORT='@import url("xp-luna.css");'
+touch "$XP_CONFIG/gtk-3.0/gtk.css"
+grep -qxF "$IMPORT" "$XP_CONFIG/gtk-3.0/gtk.css" || printf '%s\n' "$IMPORT" >> "$XP_CONFIG/gtk-3.0/gtk.css"
+# GTK 4 / libadwaita apps read ~/.config/gtk-4.0 instead of the theme setting
+mkdir -p "$XP_CONFIG/gtk-4.0"
+for f in gtk.css assets; do
+  if [ -e "$THEMES_DIR/$THEME_NAME/gtk-4.0/$f" ]; then
+    rm -rf "${XP_CONFIG:?}/gtk-4.0/$f"
+    ln -s "$THEMES_DIR/$THEME_NAME/gtk-4.0/$f" "$XP_CONFIG/gtk-4.0/$f"
+  fi
+done
+
+# --- Apply to XFCE ---------------------------------------------------------------------------
+if [ "$APPLY" = 1 ]; then
+  say "Applying settings to XFCE"
+  # xfconf-query fails harmlessly on properties that don't exist yet, so the
+  # settings step runs without errexit
+  set +e
+  # shellcheck source=lib/configure-xfce.sh
+  . "$REPO/lib/configure-xfce.sh"
+  set -e
+  if [ -n "${DISPLAY:-}" ]; then
+    if pgrep -u "$(id -u)" -x xfce4-panel >/dev/null; then xfce4-panel -r >/dev/null 2>&1 & fi
+    if pgrep -u "$(id -u)" -x xfdesktop >/dev/null; then xfdesktop --reload >/dev/null 2>&1 || true; fi
+  fi
+fi
+
+say "Done. Log out and back in once so every app picks up the new cursor and theme."

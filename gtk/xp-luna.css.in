@@ -1,0 +1,170 @@
+/* XP Luna for XFCE: taskbar (Start button, window buttons, tray) and XP-style
+   dropdowns in every GTK3 app. Installed as ~/.config/gtk-3.0/xp-luna.css and
+   loaded from gtk.css. install.sh fills in the home-folder paths below. */
+
+/* Green "start" button (panel launcher that opens ~/.local/bin/xp-start-menu) */
+.xfce4-panel.panel #launcher-1 button,
+.xfce4-panel.panel #launcher-1 button.flat {
+  background-color: transparent;
+  background-image: url("@HOME@/.icons/Windows-XP/128x128/apps/start-here.png"),
+                    url("@HOME@/.themes/Windows XP Luna/cinnamon/menu-box.png");
+  background-size: 20px 20px, 100% 100%;
+  background-position: 8px center, 0 0;
+  background-repeat: no-repeat, no-repeat;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0 26px 0 33px;
+}
+.xfce4-panel.panel #launcher-1 button:hover {
+  background-image: url("@HOME@/.icons/Windows-XP/128x128/apps/start-here.png"),
+                    url("@HOME@/.themes/Windows XP Luna/cinnamon/menu-hover.png");
+}
+.xfce4-panel.panel #launcher-1 button:active,
+.xfce4-panel.panel #launcher-1 button:checked {
+  background-image: url("@HOME@/.icons/Windows-XP/128x128/apps/start-here.png"),
+                    url("@HOME@/.themes/Windows XP Luna/cinnamon/menu-active.png");
+}
+.xfce4-panel.panel #launcher-1 button label {
+  color: #ffffff;
+  font-weight: bold;
+  font-style: italic;
+  font-size: 130%;
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.75);
+}
+
+/* Window buttons: XP rounded tiles without the generic button frame.
+   XP never dims minimized windows, so keep their icon and title at full strength. */
+.xfce4-panel.panel .tasklist {
+  -XfceTasklist-minimized-icon-lucency: 100;
+  -XfceTasklist-max-button-length: 160;
+}
+.xfce4-panel.panel .tasklist > button {
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  background-color: transparent;
+  background-origin: border-box;
+  margin: 3px 1px 2px 1px;
+  padding: 0 6px;
+}
+/* ("> button > box >" on purpose: a window button's right-click menu is filed
+   under the button, and a plain descendant rule turned its text white-on-white) */
+.xfce4-panel.panel .tasklist > button > box > image,
+.xfce4-panel.panel .tasklist > button > box > image.minimized {
+  opacity: 1;
+}
+.xfce4-panel.panel .tasklist > button > box > label,
+.xfce4-panel.panel .tasklist > button > box > label:disabled,
+.xfce4-panel.panel .tasklist > button > box > label.dim-label {
+  color: #ffffff;
+  opacity: 1;
+  text-shadow: none;
+}
+
+/* Tray box: XP's light-blue gradient with its dark/light left edge.
+   The plugin widget itself paints nothing, so the gradient goes on its direct
+   child box ("> *"), and the icon buttons stay transparent.
+   Never style "#systray-4 *": GTK files each icon's right-click menu under
+   the icon, so a catch-all rule repaints those menus with the tray gradient. */
+.xfce4-panel.panel #systray-4 > * {
+  background-color: #0f8ff0;
+  background-image: linear-gradient(to bottom,
+      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
+      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
+      #1394e5 96%, #1582da 100%);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.xfce4-panel.panel #systray-4 > *:first-child {
+  padding-left: 6px;
+  background-image: linear-gradient(to right,
+      #0a2e52 0px, #0a2e52 1px, #22bce6 1px, #23c6f5 2px, transparent 2px),
+    linear-gradient(to bottom,
+      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
+      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
+      #1394e5 96%, #1582da 100%);
+}
+.xfce4-panel.panel #systray-4 button,
+.xfce4-panel.panel #systray-4 button:hover,
+.xfce4-panel.panel #systray-4 button:active,
+.xfce4-panel.panel #systray-4 button:checked {
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* Volume and battery are square plugins as wide as the taskbar is tall, so they
+   sit about 33px apart; space the other tray icons the same way so every icon
+   in the tray is evenly spaced. */
+.xfce4-panel.panel #systray-4 #sn-button {
+  padding: 0 8px;
+}
+
+/* Volume, battery and clock continue the same gradient */
+.xfce4-panel.panel #pulseaudio-5 button,
+.xfce4-panel.panel #power-manager-plugin-6 button,
+.xfce4-panel.panel #clock-8 button {
+  background-color: #0f8ff0;
+  background-image: linear-gradient(to bottom,
+      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
+      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
+      #1394e5 96%, #1582da 100%);
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+.xfce4-panel.panel #clock-8 button {
+  padding-left: 6px;
+  padding-right: 10px;
+}
+.xfce4-panel.panel #clock-8 button label {
+  color: #ffffff;
+}
+
+/* ===== Dropdowns in every GTK3 app ===== */
+/* Menus: XP's grey menu border instead of the theme's black one, same soft shadow */
+.csd.popup decoration {
+  box-shadow: 2px 2px 2px 1px rgba(0, 0, 0, 0.3), 0 0 0 1px #aca899;
+}
+/* Drop-down boxes open a plain list straight below the box, like XP,
+   instead of a menu laid over it with scroll arrows */
+combobox {
+  -GtkComboBox-appears-as-list: 1;
+}
+/* Popover menus (GTK3's newer dropdowns, e.g. hamburger menus): white with a
+   grey border and blue highlight, like an XP menu, instead of a beige box */
+popover,
+popover.background {
+  background-color: #ffffff;
+  border: 1px solid #aca899;
+  border-radius: 0;
+  padding: 2px 0;
+}
+popover:backdrop,
+popover.background:backdrop {
+  background-color: #ffffff;
+  border-color: #aca899;
+}
+popover modelbutton.flat {
+  min-height: 16px;
+  padding: 4px 20px 4px 10px;
+  border-radius: 0;
+}
+popover modelbutton.flat:disabled label {
+  color: #aca899;
+}
+popover separator {
+  min-height: 1px;
+  margin: 3px 0;
+  background-color: #aca899;
+}
+/* The list a drop-down box opens gets XP's thin black outline */
+#gtk-combobox-popup-window > scrolledwindow.frame {
+  border: 1px solid #000000;
+}

@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""XP-style Start menu for XFCE (GTK 3).
+
+Running it opens the menu at the bottom-left above the taskbar; running it
+again while it is open closes it.
+
+Optional settings in ~/.config/xp-start-menu/config.json, for example:
+  {
+    "pinned": [["firefox.desktop", "Internet", "Mozilla Firefox"],
+               ["thunar.desktop", "Files", "Thunar"]],
+    "frequent": ["xfce4-terminal.desktop", "mousepad.desktop"],
+    "max_frequent": 6
+  }
+"pinned" sets the bold apps at the top left (desktop file, title, subtitle);
+"frequent" tops up the most-used list until you have used enough apps.
+"""
+import json
+import os
+import pwd
+import signal
+import subprocess
+import sys
+import time
+
+import gi
+
+gi.require_version('Gtk', '3.0')
+gi.require_version('Gdk', '3.0')
+from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
+
+HOME = os.path.expanduser('~')
+RUNTIME = os.path.join(GLib.get_user_runtime_dir(), 'xp-start-menu')
+PID_FILE = RUNTIME + '.pid'
+CLOSED_FILE = RUNTIME + '.closed'
+DATA_DIR = os.path.join(GLib.get_user_data_dir(), 'xp-start-menu')
+USAGE_FILE = os.path.join(DATA_DIR, 'usage.json')
+ART = os.path.join(HOME, '.themes', 'Windows XP Luna', 'cinnamon')
+
+CONFIG_FILE = os.path.join(GLib.get_user_config_dir(), 'xp-start-menu', 'config.json')
+
+FILE_MANAGERS = ['caja-browser.desktop', 'thunar.desktop', 'org.gnome.Nautilus.desktop',
+                 'nemo.desktop', 'pcmanfm.desktop', 'caja.desktop']
+# Left column, below the line: most-used apps, topped up with these
+FREQUENT_DEFAULT = [
+    'xfce4-terminal.desktop', 'com.gexperts.Tilix.desktop', 'org.gnome.Terminal.desktop',
+    'org.xfce.mousepad.desktop', 'mousepad.desktop', 'org.gnome.TextEditor.desktop',
+    'org.gnome.Calculator.desktop', 'galculator.desktop', 'org.xfce.ristretto.desktop',
+]
+MAX_FREQUENT = 6
+
+
+def special(d, fallback):
+    return GLib.get_user_special_dir(d) or os.path.join(HOME, fallback)
+
+
+def have(cmd):
+    return GLib.find_program_in_path(cmd) is not None
+
+
+def load_config():
+    try:
+        with open(CONFIG_FILE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def default_pinned():
+    """XP pinned the web browser and e-mail; here: default browser and file manager."""
+    pinned = []
+    browser = Gio.AppInfo.get_default_for_uri_scheme('https')
+    if browser is not None and browser.get_id():
+        pinned.append((browser.get_id(), 'Internet', browser.get_name()))
+    for app_id in FILE_MANAGERS:
+        info = app_info(app_id)
+        if info and info.should_show():
+            pinned.append((app_id, 'Files', info.get_name()))
+            break
+    return pinned
+
+
+def my_computer_cmd():
+    for cmd in (['caja', '--browser', 'computer:///'], ['nemo', 'computer:///'],
+                ['thunar', '/'], ['nautilus', 'other-locations:///']):
+        if have(cmd[0]):
+            return cmd
+    return ['xdg-open', '/']
+
+
+# Right column: (icon, label, bold, action); None = separator
+RIGHT_COLUMN = [
+    ('folder-documents', 'My Documents', True, ('uri', special(GLib.UserDirectory.DIRECTORY_DOCUMENTS, 'Documents'))),
+    ('folder-pictures', 'My Pictures', True, ('uri', special(GLib.UserDirectory.DIRECTORY_PICTURES, 'Pictures'))),
+    ('folder-music', 'My Music', True, ('uri', special(GLib.UserDirectory.DIRECTORY_MUSIC, 'Music'))),
+    ('computer', 'My Computer', True, ('cmd', my_computer_cmd())),
+    None,
+    ('preferences-system', 'Control Panel', False, ('cmd', ['xfce4-settings-manager'])),
+    ('printer', 'Printers and Faxes', False, ('cmd', ['system-config-printer'])) if have('system-config-printer') else 'skip',
+    None,
+    ('help-browser', 'Help and Support', False, ('cmd', ['yelp'])) if have('yelp') else 'skip',
+    ('system-search', 'Search', False, ('cmd', ['xfce4-appfinder'])),
+    ('system-run', 'Run...', False, ('cmd', ['xfce4-appfinder', '--collapsed'])),
+]
+
+CATEGORY_MAP = [
+    ('Accessories', {'Utility', 'Accessibility', 'Core'}),
+    ('Games', {'Game'}),
+    ('Graphics', {'Graphics'}),
+    ('Internet', {'Network', 'WebBrowser', 'Email', 'Chat', 'InstantMessaging'}),
+    ('Multimedia', {'AudioVideo', 'Audio', 'Video'}),
+    ('Office', {'Office'}),
+    ('Programming', {'Development'}),
+    ('Education', {'Education', 'Science'}),
+    ('System Tools', {'System', 'Monitor', 'FileTools', 'Filesystem'}),
+    ('Settings', {'Settings', 'DesktopSettings', 'HardwareSettings'}),
+]
+
+CSS = f"""
+window.xp-start {{ background-color: transparent; }}
+.xp-frame {{
+  border: 1px solid #0831a8; border-radius: 7px 7px 0 0;
+  background-color: #ffffff;
+}}
+.xp-header {{
+  background-image: url("{ART}/menu-top.png"); background-size: 100% 100%;
+  border-radius: 6px 6px 0 0; padding: 6px 8px 9px 6px; min-height: 52px;
+}}
+.xp-avatar {{
+  border: 2px solid #f3f3ff; border-radius: 3px; background-color: #d6e4f7;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+}}
+.xp-name {{
+  color: #ffffff; font-weight: bold; font-size: 12pt;
+  text-shadow: 1px 1px 1px #102e7a;
+}}
+.xp-left {{ background-color: #ffffff; padding: 4px 1px; }}
+.xp-right {{
+  background-color: #d3e5fa; border-left: 1px solid #95bdee; padding: 4px 1px;
+}}
+.xp-item {{
+  border: none; border-radius: 0; box-shadow: none; background-image: none;
+  background-color: transparent; padding: 3px 6px; color: #000000;
+}}
+.xp-right .xp-item {{ color: #0a246a; }}
+.xp-item:hover {{ background-color: #316ac5; }}
+.xp-item:hover label {{ color: #ffffff; }}
+.xp-title {{ font-weight: bold; }}
+.xp-sub {{ color: #7a7a7a; font-size: 8pt; }}
+.xp-item:hover .xp-sub {{ color: #dde7f7; }}
+.xp-bold {{ font-weight: bold; }}
+.xp-sep-left {{
+  min-height: 1px; margin: 4px 10px;
+  background-image: linear-gradient(to right, transparent, #c8c8c8 20%, #c8c8c8 80%, transparent);
+}}
+.xp-sep-right {{
+  min-height: 1px; margin: 4px 10px;
+  background-image: linear-gradient(to right, transparent, #9dbbe8 20%, #9dbbe8 80%, transparent);
+}}
+.xp-allprogs {{ margin: 2px 6px 4px 6px; }}
+.xp-allprogs label {{ font-weight: bold; }}
+.xp-footer {{
+  background-image: url("{ART}/menu-bottom.png"); background-size: 100% 100%;
+  min-height: 36px; padding: 0 6px;
+}}
+.xp-footer-btn {{
+  border: none; border-radius: 3px; box-shadow: none; background-image: none;
+  background-color: transparent; padding: 2px 6px; color: #ffffff;
+}}
+.xp-footer-btn label {{ color: #ffffff; }}
+.xp-footer-btn:hover {{ background-color: rgba(255,255,255,0.18); }}
+"""
+
+
+def toggle_or_exit():
+    """Second launch closes the open menu; a launch right after closing is ignored."""
+    try:
+        pid = int(open(PID_FILE).read().strip())
+        os.kill(pid, 0)
+        os.kill(pid, signal.SIGTERM)
+        sys.exit(0)
+    except (OSError, ValueError):
+        pass
+    try:
+        if time.time() - os.path.getmtime(CLOSED_FILE) < 0.5:
+            sys.exit(0)
+    except OSError:
+        pass
+
+
+def load_usage():
+    try:
+        return json.load(open(USAGE_FILE))
+    except (OSError, ValueError):
+        return {}
+
+
+def bump_usage(app_id):
+    usage = load_usage()
+    usage[app_id] = usage.get(app_id, 0) + 1
+    os.makedirs(DATA_DIR, exist_ok=True)
+    json.dump(usage, open(USAGE_FILE, 'w'))
+
+
+def app_info(app_id):
+    try:
+        return Gio.DesktopAppInfo.new(app_id)
+    except TypeError:
+        return None
+
+
+class StartMenu(Gtk.Window):
+    def __init__(self):
+        super().__init__(type=Gtk.WindowType.POPUP)
+        self.get_style_context().add_class('xp-start')
+        visual = self.get_screen().get_rgba_visual()
+        if visual and self.get_screen().is_composited():
+            self.set_visual(visual)
+            self.set_app_paintable(True)
+        self.closing = False
+        self.submenu_open = False
+
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        frame.get_style_context().add_class('xp-frame')
+        self.add(frame)
+        frame.pack_start(self.build_header(), False, False, 0)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, homogeneous=True)
+        body.pack_start(self.build_left(), True, True, 0)
+        body.pack_start(self.build_right(), True, True, 0)
+        frame.pack_start(body, True, True, 0)
+        frame.pack_start(self.build_footer(), False, False, 0)
+        frame.set_size_request(400, -1)
+
+        self.connect('button-press-event', self.on_button_press)
+        self.connect('key-press-event', self.on_key)
+        self.connect('map-event', lambda *a: GLib.timeout_add(30, self.grab))
+
+    # ---------- building ----------
+    def build_header(self):
+        box = Gtk.Box(spacing=8)
+        box.get_style_context().add_class('xp-header')
+        avatar = self.avatar_image()
+        avatar.get_style_context().add_class('xp-avatar')
+        box.pack_start(avatar, False, False, 0)
+        try:
+            gecos = pwd.getpwuid(os.getuid()).pw_gecos.split(',')[0]
+        except KeyError:
+            gecos = ''
+        name = Gtk.Label(label=gecos or GLib.get_user_name(), xalign=0)
+        name.get_style_context().add_class('xp-name')
+        box.pack_start(name, True, True, 0)
+        return box
+
+    def avatar_image(self):
+        for path in (os.path.join(HOME, '.face'),
+                     f'/var/lib/AccountsService/icons/{GLib.get_user_name()}'):
+            if os.path.isfile(path):
+                try:
+                    from gi.repository import GdkPixbuf
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 44, 44, True)
+                    return Gtk.Image.new_from_pixbuf(pb)
+                except GLib.Error:
+                    pass
+        theme = Gtk.IconTheme.get_default()
+        for icon in ('avatar-default', 'user-info', 'system-users', 'stock_person', 'user-home'):
+            if theme.has_icon(icon):
+                img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DIALOG)
+                img.set_pixel_size(44)
+                return img
+        return Gtk.Image()
+
+    def item(self, image, title, subtitle=None, bold=False, on_click=None):
+        btn = Gtk.Button()
+        btn.set_relief(Gtk.ReliefStyle.NONE)
+        btn.get_style_context().add_class('xp-item')
+        row = Gtk.Box(spacing=7)
+        row.pack_start(image, False, False, 0)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        t = Gtk.Label(label=title, xalign=0)
+        t.set_ellipsize(3)
+        if bold:
+            t.get_style_context().add_class('xp-title')
+        texts.pack_start(t, False, False, 0)
+        if subtitle:
+            s = Gtk.Label(label=subtitle, xalign=0)
+            s.set_ellipsize(3)
+            s.get_style_context().add_class('xp-sub')
+            texts.pack_start(s, False, False, 0)
+        row.pack_start(texts, True, True, 0)
+        btn.add(row)
+        if on_click:
+            btn.connect('clicked', lambda *_: on_click())
+        return btn
+
+    def app_item(self, info, app_id, title=None, subtitle=None, bold=False):
+        img = Gtk.Image.new_from_gicon(info.get_icon() or Gio.ThemedIcon.new('application-x-executable'),
+                                       Gtk.IconSize.DND)
+        img.set_pixel_size(32)
+        return self.item(img, title or info.get_name(), subtitle, bold,
+                         lambda: self.launch_app(info, app_id))
+
+    def separator(self, side):
+        sep = Gtk.Box()
+        sep.get_style_context().add_class(f'xp-sep-{side}')
+        return sep
+
+    def build_left(self):
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        col.get_style_context().add_class('xp-left')
+        cfg = load_config()
+        pinned = [tuple(p) for p in cfg.get('pinned', [])] or default_pinned()
+        frequent_default = cfg.get('frequent', []) + FREQUENT_DEFAULT
+        max_frequent = int(cfg.get('max_frequent', MAX_FREQUENT))
+        pinned_ids = set()
+        seen_names = set()  # some apps ship two .desktop files (e.g. Chrome)
+        for app_id, title, sub in pinned:
+            info = app_info(app_id)
+            if info:
+                pinned_ids.add(app_id)
+                seen_names.add(info.get_name())
+                col.pack_start(self.app_item(info, app_id, title, sub, bold=True), False, False, 0)
+        col.pack_start(self.separator('left'), False, False, 0)
+        usage = load_usage()
+        ranked = sorted(usage, key=lambda k: -usage[k]) + frequent_default
+        shown = []
+        for app_id in ranked:
+            if app_id in pinned_ids or app_id in shown:
+                continue
+            info = app_info(app_id)
+            if info and info.should_show() and info.get_name() not in seen_names:
+                shown.append(app_id)
+                seen_names.add(info.get_name())
+                col.pack_start(self.app_item(info, app_id), False, False, 0)
+            if len(shown) >= max_frequent:
+                break
+        col.pack_start(Gtk.Box(), True, True, 0)
+        col.pack_start(self.separator('left'), False, False, 0)
+
+        btn = Gtk.Button()
+        btn.set_relief(Gtk.ReliefStyle.NONE)
+        btn.get_style_context().add_class('xp-item')
+        btn.get_style_context().add_class('xp-allprogs')
+        row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        row.pack_start(Gtk.Label(label='All Programs'), False, False, 0)
+        arrow = Gtk.Image.new_from_icon_name('go-next', Gtk.IconSize.LARGE_TOOLBAR)
+        arrow.set_pixel_size(20)
+        row.pack_start(arrow, False, False, 0)
+        btn.add(row)
+        btn.connect('clicked', self.show_all_programs)
+        col.pack_start(btn, False, False, 0)
+        return col
+
+    def build_right(self):
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        col.get_style_context().add_class('xp-right')
+        for entry in RIGHT_COLUMN:
+            if entry == 'skip':
+                continue
+            if entry is None:
+                col.pack_start(self.separator('right'), False, False, 0)
+                continue
+            icon, label, bold, action = entry
+            img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+            img.set_pixel_size(24)
+            col.pack_start(self.item(img, label, None, bold, lambda a=action: self.run_action(a)),
+                           False, False, 0)
+        return col
+
+    def build_footer(self):
+        box = Gtk.Box(spacing=4)
+        box.get_style_context().add_class('xp-footer')
+        box.pack_start(Gtk.Box(), True, True, 0)
+        for icon, label in (('system-log-out', 'Log Off'), ('system-shutdown', 'Turn Off Computer')):
+            btn = Gtk.Button()
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.get_style_context().add_class('xp-footer-btn')
+            row = Gtk.Box(spacing=5)
+            img = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
+            img.set_pixel_size(22)
+            row.pack_start(img, False, False, 0)
+            row.pack_start(Gtk.Label(label=label), False, False, 0)
+            btn.add(row)
+            btn.connect('clicked', lambda *_: self.run_action(('cmd', ['xfce4-session-logout'])))
+            box.pack_start(btn, False, False, 0)
+        return box
+
+    # ---------- All Programs cascade ----------
+    def show_all_programs(self, button):
+        groups = {}
+        for info in Gio.AppInfo.get_all():
+            if not isinstance(info, Gio.DesktopAppInfo) or not info.should_show():
+                continue
+            cats = set(filter(None, (info.get_categories() or '').split(';')))
+            group = next((name for name, keys in CATEGORY_MAP if cats & keys), 'Other')
+            groups.setdefault(group, []).append(info)
+        menu = Gtk.Menu()
+        for group in sorted(groups):
+            parent = Gtk.MenuItem()
+            parent.add(self.menu_row(Gio.ThemedIcon.new('folder'), group))
+            sub = Gtk.Menu()
+            for info in sorted(groups[group], key=lambda i: i.get_name().lower()):
+                mi = Gtk.MenuItem()
+                mi.add(self.menu_row(info.get_icon(), info.get_name()))
+                mi.connect('activate', lambda _w, i=info: self.launch_app(i, i.get_id()))
+                sub.append(mi)
+            parent.set_submenu(sub)
+            menu.append(parent)
+        menu.show_all()
+        menu.connect('deactivate', self.on_submenu_closed)
+        self.submenu_open = True
+        self.allprogs_menu = menu
+        menu.popup_at_widget(button, Gdk.Gravity.SOUTH_EAST, Gdk.Gravity.SOUTH_WEST, None)
+
+    @staticmethod
+    def menu_row(gicon, text):
+        row = Gtk.Box(spacing=6)
+        img = Gtk.Image.new_from_gicon(gicon or Gio.ThemedIcon.new('application-x-executable'),
+                                       Gtk.IconSize.MENU)
+        img.set_pixel_size(16)
+        row.pack_start(img, False, False, 0)
+        row.pack_start(Gtk.Label(label=text, xalign=0), True, True, 0)
+        return row
+
+    def on_submenu_closed(self, *_):
+        self.submenu_open = False
+        if not self.closing:
+            GLib.timeout_add(50, self.grab)
+
+    # ---------- actions ----------
+    def launch_app(self, info, app_id):
+        self.close()
+        if app_id:
+            bump_usage(app_id)
+        ctx = Gdk.Display.get_default().get_app_launch_context()
+        try:
+            info.launch([], ctx)
+        except GLib.Error as e:
+            print(e, file=sys.stderr)
+
+    def run_action(self, action):
+        self.close()
+        kind, arg = action
+        if kind == 'uri':
+            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(arg), None)
+        else:
+            subprocess.Popen(arg, start_new_session=True)
+
+    # ---------- open / close ----------
+    def grab(self):
+        if self.closing or self.submenu_open or not self.get_window():
+            return False
+        seat = Gdk.Display.get_default().get_default_seat()
+        status = seat.grab(self.get_window(), Gdk.SeatCapabilities.ALL, True, None, None, None)
+        if status != Gdk.GrabStatus.SUCCESS:
+            GLib.timeout_add(50, self.grab)
+        return False
+
+    def on_button_press(self, _w, event):
+        alloc = self.get_allocation()
+        inside = 0 <= event.x < alloc.width and 0 <= event.y < alloc.height \
+            and event.window == self.get_window()
+        if not inside and not self.submenu_open:
+            self.close()
+            return True
+        return False
+
+    def on_key(self, _w, event):
+        if event.keyval in (Gdk.KEY_Escape, Gdk.KEY_Super_L, Gdk.KEY_Super_R):
+            self.close()
+            return True
+        return False
+
+    def close(self, *_):
+        if self.closing:
+            return
+        self.closing = True
+        Gdk.Display.get_default().get_default_seat().ungrab()
+        self.hide()
+        try:
+            open(CLOSED_FILE, 'w').close()
+            os.remove(PID_FILE)
+        except OSError:
+            pass
+        GLib.idle_add(Gtk.main_quit)
+
+    def place(self):
+        self.get_child().show_all()
+        _min, nat = self.get_preferred_size()
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        wa = monitor.get_workarea()
+        self.move(wa.x, wa.y + wa.height - nat.height)
+        self.show()
+
+
+def main():
+    toggle_or_exit()
+    open(PID_FILE, 'w').write(str(os.getpid()))
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS.encode())
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                             Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+    win = StartMenu()
+    GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, lambda *_: (win.close(), False)[1])
+    win.place()
+    Gtk.main()
+
+
+if __name__ == '__main__':
+    main()

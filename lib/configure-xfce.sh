@@ -1,0 +1,165 @@
+# shellcheck shell=bash
+# Applies the XP look to the running XFCE session through xfconf.
+# Sourced by install.sh (without errexit), which sets SCALE (1 or 2) and the
+# names in common.sh.
+
+q() { xfconf-query "$@"; }
+set_s() { q -c "$1" -p "$2" -n -t string -s "$3" 2>/dev/null || q -c "$1" -p "$2" -s "$3"; }
+set_i() { q -c "$1" -p "$2" -n -t int    -s "$3" 2>/dev/null || q -c "$1" -p "$2" -s "$3"; }
+set_u() { q -c "$1" -p "$2" -n -t uint   -s "$3" 2>/dev/null || q -c "$1" -p "$2" -s "$3"; }
+set_b() { q -c "$1" -p "$2" -n -t bool   -s "$3" 2>/dev/null || q -c "$1" -p "$2" -s "$3"; }
+set_d() { q -c "$1" -p "$2" -n -t double -s "$3" 2>/dev/null || q -c "$1" -p "$2" -s "$3"; }
+# set_strings CHANNEL PROPERTY VALUE... : replace a string array
+set_strings() {
+  local ch=$1 prop=$2 args=() v
+  shift 2
+  for v in "$@"; do args+=(-t string -s "$v"); done
+  q -c "$ch" -p "$prop" -r 2>/dev/null
+  q -c "$ch" -p "$prop" -n -a "${args[@]}"
+}
+have_plugin() { [ -f "/usr/share/xfce4/panel/plugins/$1.desktop" ]; }
+have_schema() { gsettings list-keys "$1" >/dev/null 2>&1; }
+
+if [ "$SCALE" = 2 ]; then
+  XFWM_THEME="$THEME_NAME-xhdpi"; CURSOR_SIZE=48
+else
+  XFWM_THEME="$THEME_NAME"; CURSOR_SIZE=24
+fi
+
+# --- Look: GTK theme, icons, cursor, fonts, scaling ---------------------------
+set_s xsettings /Net/ThemeName "$THEME_NAME"
+set_s xsettings /Net/IconThemeName "$ICON_NAME"
+set_s xsettings /Gtk/CursorThemeName "$CURSOR_NAME"
+set_i xsettings /Gtk/CursorThemeSize "$CURSOR_SIZE"
+set_i xsettings /Gdk/WindowScalingFactor "$SCALE"
+# XP used Tahoma 8pt; Liberation Sans is the closest widely available free font
+set_s xsettings /Gtk/FontName "Liberation Sans 9"
+set_b xsettings /Xft/Antialias true
+set_s xsettings /Xft/HintStyle "hintslight"
+
+# --- Window borders: XP title bars, app icon at the left, XP button order -----
+set_s xfwm4 /general/theme "$XFWM_THEME"
+set_s xfwm4 /general/title_font "Liberation Sans Bold 9"
+set_s xfwm4 /general/title_alignment "left"
+set_s xfwm4 /general/button_layout "O|HMC"
+set_i xfwm4 /general/workspace_count 1
+set_b xfwm4 /general/use_compositing true
+
+# --- Desktop: wallpaper on every monitor, Home and Trash icons ----------------
+monitors=$( {
+  xrandr --query 2>/dev/null | awk '/ connected/ {print $1}'
+  q -c xfce4-desktop -l 2>/dev/null | sed -n 's|^/backdrop/screen0/monitor\([^/]*\)/.*|\1|p'
+} | sort -u)
+for mon in $monitors; do
+  base="/backdrop/screen0/monitor$mon/workspace0"
+  set_s xfce4-desktop "$base/last-image" "$WALLPAPER"
+  set_i xfce4-desktop "$base/image-style" 5   # zoomed
+done
+set_i xfce4-desktop /desktop-icons/style 2
+set_b xfce4-desktop /desktop-icons/file-icons/show-home true
+set_b xfce4-desktop /desktop-icons/file-icons/show-trash true
+set_b xfce4-desktop /desktop-icons/file-icons/show-filesystem false
+set_b xfce4-desktop /desktop-icons/file-icons/show-removable false
+set_u xfce4-desktop /desktop-icons/icon-size 32
+set_b xfce4-desktop /desktop-icons/use-custom-font-size true
+set_d xfce4-desktop /desktop-icons/font-size 9
+
+# --- Taskbar: start | window buttons | ... | tray, volume, battery, clock ------
+# Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #systray-4,
+# #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
+q -c xfce4-panel -p /panels -r -R 2>/dev/null
+q -c xfce4-panel -p /plugins -r -R 2>/dev/null
+set_i xfce4-panel /configver 2
+q -c xfce4-panel -p /panels -n -a -t int -s 1
+P=/panels/panel-1
+set_s xfce4-panel $P/position "p=10;x=0;y=0"   # bottom edge
+set_u xfce4-panel $P/length 100
+set_u xfce4-panel $P/size 34
+set_u xfce4-panel $P/icon-size 16
+set_b xfce4-panel $P/position-locked true
+set_u xfce4-panel $P/mode 0
+set_u xfce4-panel $P/autohide-behavior 0
+
+ids=(1 2 3 4)
+have_plugin pulseaudio && ids+=(5)
+have_plugin power-manager-plugin && ids+=(6)
+ids+=(8)
+id_args=()
+for i in "${ids[@]}"; do id_args+=(-t int -s "$i"); done
+q -c xfce4-panel -p $P/plugin-ids -n -a "${id_args[@]}"
+
+# 1: the green Start button, a launcher labelled "start" that opens the Start menu
+mkdir -p "$XP_CONFIG/xfce4/panel/launcher-1"
+cat > "$XP_CONFIG/xfce4/panel/launcher-1/xp-start.desktop" <<LAUNCHER
+[Desktop Entry]
+Type=Application
+Name=start
+Comment=Open the Start menu
+Exec=$BIN_DIR/xp-start-menu
+Icon=start-here
+Terminal=false
+StartupNotify=false
+LAUNCHER
+set_s xfce4-panel /plugins/plugin-1 launcher
+set_strings xfce4-panel /plugins/plugin-1/items xp-start.desktop
+set_b xfce4-panel /plugins/plugin-1/show-label true
+set_b xfce4-panel /plugins/plugin-1/disable-tooltips true
+
+# 2: window buttons, one per window with its title, never grouped
+set_s xfce4-panel /plugins/plugin-2 tasklist
+set_b xfce4-panel /plugins/plugin-2/show-labels true
+set_u xfce4-panel /plugins/plugin-2/grouping 0
+set_b xfce4-panel /plugins/plugin-2/flat-buttons false
+set_b xfce4-panel /plugins/plugin-2/show-handle false
+set_b xfce4-panel /plugins/plugin-2/include-all-workspaces true
+
+# 3: empty space pushing the tray to the right
+set_s xfce4-panel /plugins/plugin-3 separator
+set_b xfce4-panel /plugins/plugin-3/expand true
+set_u xfce4-panel /plugins/plugin-3/style 0
+
+# 4: notification area, one row of 16px icons. App icons go behind the arrow
+# (like XP's "Hide inactive icons"); the system icons listed here stay visible.
+set_s xfce4-panel /plugins/plugin-4 systray
+set_i xfce4-panel /plugins/plugin-4/icon-size 16
+set_b xfce4-panel /plugins/plugin-4/square-icons false
+set_b xfce4-panel /plugins/plugin-4/single-row true
+set_b xfce4-panel /plugins/plugin-4/hide-new-items true
+set_strings xfce4-panel /plugins/plugin-4/known-items \
+  nm-applet blueman livepatch software-update-available
+set_strings xfce4-panel /plugins/plugin-4/known-legacy-items \
+  "nm-applet" "network" "ibus panel" "system-config-printer"
+# The printer helper draws a fixed 22px icon that never fits; ibus shows "EN"
+set_strings xfce4-panel /plugins/plugin-4/hidden-legacy-items \
+  "ibus panel" "system-config-printer"
+
+# 5, 6: volume and battery
+have_plugin pulseaudio && set_s xfce4-panel /plugins/plugin-5 pulseaudio
+if have_plugin power-manager-plugin; then
+  set_s xfce4-panel /plugins/plugin-6 power-manager-plugin
+  set_i xfce4-power-manager /xfce4-power-manager/show-panel-label 0   # icon only
+fi
+
+# 8: clock, time only ("5:24 PM")
+set_s xfce4-panel /plugins/plugin-8 clock
+set_u xfce4-panel /plugins/plugin-8/mode 2
+set_u xfce4-panel /plugins/plugin-8/digital-layout 3
+set_s xfce4-panel /plugins/plugin-8/digital-time-format "%l:%M %p"
+set_s xfce4-panel /plugins/plugin-8/digital-format "%l:%M %p"
+set_s xfce4-panel /plugins/plugin-8/tooltip-format "%A, %B %d, %Y"
+
+# --- Keys: Windows key opens Start, Win+E opens the file manager --------------
+if command -v caja >/dev/null; then fm_cmd="caja --browser"
+elif command -v thunar >/dev/null; then fm_cmd="thunar"
+else fm_cmd="exo-open --launch FileManager"; fi
+set_s xfce4-keyboard-shortcuts "/commands/custom/Super_L" "$BIN_DIR/xp-start-menu"
+set_s xfce4-keyboard-shortcuts "/commands/custom/<Super>e" "$fm_cmd"
+
+# --- Optional app tweaks -------------------------------------------------------
+# Tilix: use the XP title bar instead of its own header bar (next Tilix start)
+have_schema com.gexperts.Tilix.Settings &&
+  gsettings set com.gexperts.Tilix.Settings window-style 'disable-csd'
+# ibus: no "EN" tray icon (XP showed no language bar with a single layout)
+have_schema org.freedesktop.ibus.panel &&
+  gsettings set org.freedesktop.ibus.panel show-icon-on-systray false
+true

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Undo install.sh: put back the settings saved before the first install and
+# remove the files the installer added (files that already existed are kept).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+. "$REPO/lib/common.sh"
+
+[ -d "$XP_BACKUP" ] || die "no backup found at $XP_BACKUP; nothing to undo"
+
+say "Restoring XFCE settings"
+set +e   # xfconf-query fails harmlessly on properties that don't exist
+for ch in $XP_CHANNELS; do
+  if [ -f "$XP_BACKUP/xfconf/$ch.xml" ]; then
+    python3 "$REPO/tools/xfconf-restore.py" "$ch" "$XP_BACKUP/xfconf/$ch.xml"
+  elif [ -f "$XP_BACKUP/xfconf/$ch.absent" ]; then
+    xfconf-query -c "$ch" -p / -r -R 2>/dev/null
+  fi
+done
+set -e
+
+say "Restoring app settings"
+while read -r schema key val; do
+  if [ -n "$schema" ]; then gsettings set "$schema" "$key" "$val" 2>/dev/null || true; fi
+done < "$XP_BACKUP/gsettings"
+
+say "Removing installed files"
+if [ -f "$XP_MANIFEST" ]; then
+  while IFS= read -r path; do
+    case "$path" in "$HOME"/*) rm -rf "$path" ;; esac   # only ever inside $HOME
+  done < "$XP_MANIFEST"
+fi
+# GTK 3: drop our import line; GTK 4 / launcher: put back what was there
+if [ -f "$XP_CONFIG/gtk-3.0/gtk.css" ]; then
+  grep -vxF '@import url("xp-luna.css");' "$XP_CONFIG/gtk-3.0/gtk.css" > "$XP_CONFIG/gtk-3.0/gtk.css.tmp" || true
+  mv "$XP_CONFIG/gtk-3.0/gtk.css.tmp" "$XP_CONFIG/gtk-3.0/gtk.css"
+  [ -s "$XP_CONFIG/gtk-3.0/gtk.css" ] || [ -e "$XP_BACKUP/config/gtk-3.0/gtk.css" ] || rm -f "$XP_CONFIG/gtk-3.0/gtk.css"
+fi
+for f in gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1; do
+  rm -rf "${XP_CONFIG:?}/$f"
+  if [ -e "$XP_BACKUP/config/$f" ] || [ -L "$XP_BACKUP/config/$f" ]; then
+    mkdir -p "$XP_CONFIG/$(dirname "$f")"
+    cp -a "$XP_BACKUP/config/$f" "$XP_CONFIG/$f"
+  fi
+done
+
+if [ -n "${DISPLAY:-}" ] && pgrep -u "$(id -u)" -x xfce4-panel >/dev/null; then
+  xfce4-panel -r >/dev/null 2>&1 &
+fi
+rm -rf "$XP_DATA"
+say "Done. Log out and back in to finish restoring the previous look."
