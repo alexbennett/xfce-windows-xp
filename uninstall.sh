@@ -42,6 +42,8 @@ while read -r schema key val; do
 done < "$XP_BACKUP/gsettings"
 
 say "Removing installed files"
+# the screenshot camera in the tray (its autostart entry goes with the files)
+pkill -f "^[^ ]*python3 $BIN_DIR/xp-tray-screenshot( |\$)" 2>/dev/null || true
 if [ -f "$XP_MANIFEST" ]; then
   while IFS= read -r path; do
     case "$path" in "$HOME"/*) rm -rf "$path" ;; esac   # only ever inside $HOME

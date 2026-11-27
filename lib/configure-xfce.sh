@@ -66,10 +66,10 @@ set_u xfce4-desktop /desktop-icons/icon-size 32
 set_b xfce4-desktop /desktop-icons/use-custom-font-size true
 set_d xfce4-desktop /desktop-icons/font-size 9
 
-# --- Taskbar: start | quick launch | window buttons | ... | tray, volume, battery, clock
+# --- Taskbar: start | quick launch | window buttons | ... | volume, battery, tray, clock
 # Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #showdesktop-10,
-# #launcher-11..13 (quick launch), #systray-4, #launcher-9 (screenshot),
-# #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
+# #launcher-11..13 (quick launch), #pulseaudio-5, #power-manager-plugin-6,
+# #systray-4 and #clock-8.
 q -c xfce4-panel -p /panels -r -R 2>/dev/null
 q -c xfce4-panel -p /plugins -r -R 2>/dev/null
 set_i xfce4-panel /configver 2
@@ -83,7 +83,7 @@ set_b xfce4-panel $P/position-locked true
 set_u xfce4-panel $P/mode 0
 set_u xfce4-panel $P/autohide-behavior 0
 
-# Screenshot tool for the tray button and the Print Screen keys
+# Screenshot tool for the tray camera and the Print Screen keys
 # (print_cmds: Print, Alt+Print, Shift+Print = region, window, full screen)
 shot_cmd=""
 # Qt tools (ksnip, Flameshot) also get the Qt scale directly, so they're the
@@ -93,7 +93,7 @@ qt_env=""
 if command -v xfce4-screenshooter >/dev/null; then
   shot_cmd="xfce4-screenshooter"; print_cmds=("xfce4-screenshooter -r" "xfce4-screenshooter -w" "xfce4-screenshooter -f")
 elif command -v ksnip >/dev/null; then
-  # plain "ksnip" may start hidden in its own tray icon, so the button goes
+  # plain "ksnip" may start hidden in its own tray icon, so the camera goes
   # straight to a region capture (the editor opens afterwards)
   shot_cmd="${qt_env}ksnip -r"; print_cmds=("${qt_env}ksnip -r" "${qt_env}ksnip -a" "${qt_env}ksnip -f")
 elif command -v flameshot >/dev/null; then
@@ -102,11 +102,13 @@ elif command -v gnome-screenshot >/dev/null; then
   shot_cmd="gnome-screenshot -i"; print_cmds=("gnome-screenshot -a" "gnome-screenshot -w" "gnome-screenshot")
 fi
 
-ids=(1 10 11 12 13 14 2 3 4)
-[ -n "$shot_cmd" ] && ids+=(9)
+# Volume and battery go before the notification area: they're fixed 30px
+# squares, and only there can the tray keep 7px between all its icons
+# (see xp-luna.css)
+ids=(1 10 11 12 13 14 2 3)
 have_plugin pulseaudio && ids+=(5)
 have_plugin power-manager-plugin && ids+=(6)
-ids+=(8)
+ids+=(4 8)
 id_args=()
 for i in "${ids[@]}"; do id_args+=(-t int -s "$i"); done
 q -c xfce4-panel -p $P/plugin-ids -n -a "${id_args[@]}"
@@ -200,7 +202,7 @@ set_b xfce4-panel /plugins/plugin-4/square-icons false
 set_b xfce4-panel /plugins/plugin-4/single-row true
 set_b xfce4-panel /plugins/plugin-4/hide-new-items true
 set_strings xfce4-panel /plugins/plugin-4/known-items \
-  nm-applet blueman livepatch software-update-available
+  xp-luna-screenshot nm-applet blueman livepatch software-update-available
 # Old-style (XEmbed) tray icons from GTK's StatusIcon draw at double size on
 # 2x screens and get cropped, so these go behind the arrow too: the printer
 # helper, Evolution's reminders clock, ibus's "EN", and the power manager's own
@@ -209,21 +211,28 @@ legacy_hidden=("ibus panel" "system-config-printer" "reminders" "evolution-alarm
 set_strings xfce4-panel /plugins/plugin-4/known-legacy-items "nm-applet" "network" "${legacy_hidden[@]}"
 set_strings xfce4-panel /plugins/plugin-4/hidden-legacy-items "${legacy_hidden[@]}"
 
-# 9: screenshot button, sitting with the tray icons
+# Screenshot camera: a regular tray icon (bin/xp-tray-screenshot), started now
+# and at every login. (Older versions used a panel launcher, plugin 9.)
+rm -f "$XP_CONFIG/xfce4/panel/launcher-9/xp-screenshot.desktop"
+rmdir "$XP_CONFIG/xfce4/panel/launcher-9" 2>/dev/null
+CAMERA_AUTOSTART="$XP_CONFIG/autostart/xp-luna-screenshot.desktop"
 if [ -n "$shot_cmd" ]; then
-  mkdir -p "$XP_CONFIG/xfce4/panel/launcher-9"
-  cat > "$XP_CONFIG/xfce4/panel/launcher-9/xp-screenshot.desktop" <<LAUNCHER
+  mkdir -p "$XP_CONFIG/autostart"
+  track "$CAMERA_AUTOSTART"
+  cat > "$CAMERA_AUTOSTART" <<AUTOSTART
 [Desktop Entry]
 Type=Application
-Name=Take a screenshot
-Exec=$shot_cmd
-Icon=xp-luna-screenshot
-Terminal=false
-StartupNotify=false
-LAUNCHER
-  set_s xfce4-panel /plugins/plugin-9 launcher
-  set_strings xfce4-panel /plugins/plugin-9/items xp-screenshot.desktop
-  set_b xfce4-panel /plugins/plugin-9/show-label false
+Name=Screenshot tray icon
+Comment=A camera in the notification area that takes a screenshot
+Exec=$BIN_DIR/xp-tray-screenshot $shot_cmd
+OnlyShowIn=XFCE;
+NoDisplay=true
+AUTOSTART
+  # (replaces a running copy; word splitting of $shot_cmd is intended)
+  # shellcheck disable=SC2086
+  if on_bus org.xfce.Panel; then setsid -f "$BIN_DIR/xp-tray-screenshot" $shot_cmd >/dev/null 2>&1; fi
+else
+  rm -f "$CAMERA_AUTOSTART"
 fi
 
 # 5, 6: volume and battery
@@ -232,13 +241,30 @@ if have_plugin power-manager-plugin; then
   set_s xfce4-panel /plugins/plugin-6 power-manager-plugin
   set_i xfce4-power-manager /xfce4-power-manager/show-panel-label 0   # icon only
 fi
+# xp-luna.css spaces the tray for both volume and battery; without one of them,
+# move the tray's left edge and the spacing onto what's there
+EDGE='box-shadow: inset 2px 0 #23c6f5, inset 1px 0 #0a2e52;'
+tray_css=""
+if have_plugin pulseaudio && ! have_plugin power-manager-plugin; then
+  tray_css="#pulseaudio-5 button { border-left-width: 0; padding-left: 0; }"
+elif have_plugin power-manager-plugin && ! have_plugin pulseaudio; then
+  tray_css="#power-manager-plugin-6 button { $EDGE }"
+elif ! have_plugin pulseaudio; then
+  tray_css="#systray-4 > *:first-child { padding-left: 7px; $EDGE }"
+fi
+if [ -n "$tray_css" ] && [ -f "$XP_CONFIG/gtk-3.0/xp-luna.css" ]; then
+  printf '\n/* Tray without volume or battery (lib/configure-xfce.sh) */\n.xfce4-panel.panel %s\n' \
+    "$tray_css" >> "$XP_CONFIG/gtk-3.0/xp-luna.css"
+fi
 
 # 8: clock, time only ("5:24 PM")
 set_s xfce4-panel /plugins/plugin-8 clock
 set_u xfce4-panel /plugins/plugin-8/mode 2
 set_u xfce4-panel /plugins/plugin-8/digital-layout 3
-set_s xfce4-panel /plugins/plugin-8/digital-time-format "%l:%M %p"
-set_s xfce4-panel /plugins/plugin-8/digital-format "%l:%M %p"
+# ("%-I", not "%l": no space before one-digit hours, which would widen the gap
+# after the last tray icon)
+set_s xfce4-panel /plugins/plugin-8/digital-time-format "%-I:%M %p"
+set_s xfce4-panel /plugins/plugin-8/digital-format "%-I:%M %p"
 set_s xfce4-panel /plugins/plugin-8/tooltip-format "%A, %B %d, %Y"
 
 # --- Keys: Windows key opens Start, Win+E the file manager, Print screenshots --

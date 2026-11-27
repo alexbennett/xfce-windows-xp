@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Tray: half the space between icons (7px instead of 14px), with volume and
+  battery moved to the left of the tray so the gaps stay even, and the arrow
+  nudged in between the last icon and the clock.
+- Tray: the screenshot camera is a regular tray icon (started at login)
+  instead of a panel launcher, so it's spaced like the other icons.
+- Quick Launch: hovering an icon shows XP's frame without brightening the
+  icon itself.
+
 - Taskbar matched against a real XP screenshot: 30px tall with XP's gradient
   (sampled row by row), Start button sized like XP's, window buttons 24px tall
   with the icon centred (the theme's button images are cropped of their empty

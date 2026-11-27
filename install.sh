@@ -175,6 +175,8 @@ say "Installing the Start menu"
 mkdir -p "$BIN_DIR"
 track "$BIN_DIR/xp-start-menu"
 install -m 755 "$REPO/bin/xp-start-menu" "$BIN_DIR/xp-start-menu"
+track "$BIN_DIR/xp-tray-screenshot"
+install -m 755 "$REPO/bin/xp-tray-screenshot" "$BIN_DIR/xp-tray-screenshot"
 # Caja's "browser" entry is MATE-only; show it in XFCE menus too
 if [ -f /usr/share/applications/caja-browser.desktop ]; then
   mkdir -p "$APPS_DIR"

@@ -23,15 +23,18 @@
 }
 
 /* Quick Launch / Show Desktop: XP shows a thin raised frame on hover and a
-   sunken one while pressed */
+   sunken one while pressed, and leaves the icon itself alone (the theme
+   would brighten it) */
 .xfce4-panel.panel button.flat:hover {
   box-shadow: inset 1px 1px rgba(255, 255, 255, 0.55), inset -1px -1px rgba(0, 0, 0, 0.3);
   border-radius: 2px;
+  -gtk-icon-effect: none;
 }
 .xfce4-panel.panel button.flat:active,
 .xfce4-panel.panel button.flat:checked {
   box-shadow: inset 1px 1px rgba(0, 0, 0, 0.35), inset -1px -1px rgba(255, 255, 255, 0.35);
   border-radius: 2px;
+  -gtk-icon-effect: none;
 }
 
 /* Green "start" button (panel launcher that opens ~/.local/bin/xp-start-menu) */
@@ -115,9 +118,11 @@
   margin-left: -2px;        /* XP: 3px between icon and title */
 }
 
-/* Tray box: XP's light-blue gradient with its dark/light left edge.
-   The plugin widget itself paints nothing, so the gradient goes on its direct
-   child box ("> *"), and the icon buttons stay transparent.
+/* Tray: [volume][battery][notification area][clock], all on XP's light-blue
+   gradient, with the tray's dark/light left edge on the volume square (see
+   below). Every tray icon is 16px with 7px between neighbours.
+   The notification area's plugin widget paints nothing, so the gradient goes
+   on its direct child box ("> *"), and the icon buttons stay transparent.
    Never style "#systray-4 *": GTK files each icon's right-click menu under
    the icon, so a catch-all rule repaints those menus with the tray gradient. */
 .xfce4-panel.panel #systray-4 > * {
@@ -137,22 +142,6 @@
   border-radius: 0;
   box-shadow: none;
 }
-.xfce4-panel.panel #systray-4 > *:first-child {
-  padding-left: 6px;
-  background-image: linear-gradient(to right,
-      #0a2e52 0px, #0a2e52 1px, #22bce6 1px, #23c6f5 2px, transparent 2px),
-    linear-gradient(to bottom,
-      #1056ae 0.00%, #1056ae 3.33%, #30a6ea 3.33%, #30a6ea 6.67%, #2badf8 6.67%, #2badf8 10.00%,
-      #1499e8 10.00%, #1499e8 13.33%, #118ee2 13.33%, #118ee2 16.67%, #1289df 16.67%, #1289df 20.00%,
-      #1286df 20.00%, #1286df 23.33%, #1286e0 23.33%, #1286e0 26.67%, #1286e1 26.67%, #1286e1 30.00%,
-      #1186e2 30.00%, #1186e2 33.33%, #1186e1 33.33%, #1186e1 36.67%, #1186e1 36.67%, #1186e1 40.00%,
-      #1187e2 40.00%, #1187e2 43.33%, #1087e2 43.33%, #1087e2 46.67%, #1188e2 46.67%, #1188e2 50.00%,
-      #1188e2 50.00%, #1188e2 53.33%, #1089e3 53.33%, #1089e3 56.67%, #0f8ae4 56.67%, #0f8ae4 60.00%,
-      #0e8be5 60.00%, #0e8be5 63.33%, #0c8be5 63.33%, #0c8be5 66.67%, #0a8ce7 66.67%, #0a8ce7 70.00%,
-      #0b8de8 70.00%, #0b8de8 73.33%, #0c90ec 73.33%, #0c90ec 76.67%, #0e92ee 76.67%, #0e92ee 80.00%,
-      #1092ee 80.00%, #1092ee 83.33%, #1090ec 83.33%, #1090ec 86.67%, #128ce9 86.67%, #128ce9 90.00%,
-      #1588e7 90.00%, #1588e7 93.33%, #107ada 93.33%, #107ada 96.67%, #0062c3 96.67%, #0062c3 100.00%);
-}
 .xfce4-panel.panel #systray-4 button,
 .xfce4-panel.panel #systray-4 button:hover,
 .xfce4-panel.panel #systray-4 button:active,
@@ -165,18 +154,19 @@
 }
 /* XP's "show hidden icons" arrow points left while icons are hidden and right
    once they're shown; XFCE draws it the other way round, so turn it around.
+   XFCE also centres the 8px arrow in a fixed 16px button, which leaves wide
+   gaps around it: nudge it 4px left, between the last icon and the clock.
    (Only the arrow: the tray icons are #sn-button.) */
 .xfce4-panel.panel #systray-4 button:not(#sn-button) {
-  -gtk-icon-transform: rotate(180deg);
+  -gtk-icon-transform: translateX(-4px) rotate(180deg);
 }
-/* Volume and battery are square plugins as wide as the taskbar is tall (30px),
-   so space the other tray icons the same way: every tray icon evenly spaced. */
+/* Each icon keeps its 7px gap on its right (the battery's square supplies the
+   gap before the first one, the clock's text needs no more) */
 .xfce4-panel.panel #systray-4 #sn-button {
-  padding: 0 7px;
+  padding: 0 7px 0 0;
 }
 
-/* Screenshot button, volume, battery and clock continue the same gradient */
-.xfce4-panel.panel #launcher-9 button,
+/* Volume, battery and clock continue the same gradient */
 .xfce4-panel.panel #pulseaudio-5 button,
 .xfce4-panel.panel #power-manager-plugin-6 button,
 .xfce4-panel.panel #clock-8 button {
@@ -198,8 +188,20 @@
   margin: 0;
   padding: 0;
 }
+/* Volume and battery are squares as wide as the taskbar is tall (30px), with
+   a 16px icon centred: 14px between them. Put the volume icon at the right of
+   its square, 7px from the battery's, and start the tray (and its edge) 7px
+   into the square, so the gap from the edge is 7px too. The battery's icon
+   stays centred, leaving 7px before the first notification-area icon.
+   (lib/configure-xfce.sh adjusts this when either plugin is missing.) */
+.xfce4-panel.panel #pulseaudio-5 button {
+  border-left: 7px solid transparent;
+  background-clip: padding-box;
+  padding-left: 7px;
+  box-shadow: inset 2px 0 #23c6f5, inset 1px 0 #0a2e52;   /* GTK draws the last one on top */
+}
 .xfce4-panel.panel #clock-8 button {
-  padding-left: 6px;
+  padding-left: 0;
   padding-right: 10px;
 }
 .xfce4-panel.panel #clock-8 button label {

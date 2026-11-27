@@ -67,9 +67,9 @@ the files the installer added. Then log out and back in.
 - **Taskbar**, matched against a real XP screenshot: 30px tall with XP's
   gradient, the green Start button, a Quick Launch area (Show Desktop, your
   web browser, the file manager and the terminal), 160px window buttons with
-  8pt titles, and a light-blue tray with the volume, battery and clock
-  (`5:24 PM`). App tray icons sit behind the arrow, like XP's "Hide inactive
-  icons".
+  8pt titles, and a light-blue tray with the volume, battery, network and
+  screenshot icons 7px apart, and the clock (`5:24 PM`). App tray icons sit
+  behind the arrow, like XP's "Hide inactive icons".
 - **Start menu**: your picture and name, pinned browser and file manager,
   most-used apps, an **All Programs** cascade, My Documents / My Pictures /
   My Computer, Control Panel, Search, Run..., and Log Off / Turn Off
@@ -78,7 +78,7 @@ the files the installer added. Then log out and back in.
 - **Icons and cursors**: the XP icon theme, with XP artwork for built-in XFCE
   and GNOME tools, and XP cursors at every size.
 - **Menus**: XP-style menus, drop-down lists and popover menus in GTK 3 apps.
-- **Screenshots**: a camera button in the tray; Print Screen (area),
+- **Screenshots**: a camera icon in the tray; Print Screen (area),
   Alt+Print (window) and Shift+Print (full screen) use whichever of
   xfce4-screenshooter, ksnip, Flameshot or GNOME Screenshot is installed.
 - **Desktop**: green-hills wallpaper with Home and Trash icons.
@@ -86,8 +86,10 @@ the files the installer added. Then log out and back in.
 ## What the installer changes
 
 - **Files**, all in your home folder: the theme, icons and cursors in
-  `~/.themes` and `~/.icons`, the Start menu in `~/.local/bin`, a stylesheet
-  in `~/.config/gtk-3.0` (added to `gtk.css` with one line), and the wallpaper.
+  `~/.themes` and `~/.icons`, the Start menu and the tray camera in
+  `~/.local/bin` (the camera starts at login from `~/.config/autostart`), a
+  stylesheet in `~/.config/gtk-3.0` (added to `gtk.css` with one line), and
+  the wallpaper.
 - **XFCE settings**: appearance, window manager and desktop settings.
   **Your panels are replaced** with the single XP taskbar. The Windows key
   opens the Start menu, Win+E the file manager, and Print Screen takes
@@ -121,6 +123,8 @@ optional:
 
 **Tray**: click the arrow to show hidden icons. To keep an app's icon always
 visible, remove it from *Panel Preferences > Items > Status Tray > Hidden*.
+To drop the screenshot camera, delete
+`~/.config/autostart/xp-luna-screenshot.desktop` and log out and back in.
 
 **Quick Launch**: right-click an icon > *Properties* to change what it
 opens, or add launchers next to it from *Panel Preferences > Items*.
