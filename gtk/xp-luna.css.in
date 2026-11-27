@@ -40,14 +40,31 @@
   -XfceTasklist-minimized-icon-lucency: 100;
   -XfceTasklist-max-button-length: 160;
 }
+/* The images are copies of the theme's button images with their empty top and
+   bottom rows cropped off (install.sh), so the visible frame is the whole
+   button: 26px tall in the 34px taskbar. Keep it an even height: the 16px
+   icon then gets the same space above and below. */
 .xfce4-panel.panel .tasklist > button {
   border: none;
   border-radius: 3px;
   box-shadow: none;
   background-color: transparent;
+  background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-normal.png");
+  background-size: 100% 100%;
   background-origin: border-box;
-  margin: 3px 1px 2px 1px;
+  margin: 4px 1px 4px 1px;
   padding: 0 6px;
+}
+.xfce4-panel.panel .tasklist > button:hover {
+  background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-hover.png");
+}
+.xfce4-panel.panel .tasklist > button:active,
+.xfce4-panel.panel .tasklist > button:checked {
+  background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-active.png");
+}
+.xfce4-panel.panel .tasklist > button:active:hover,
+.xfce4-panel.panel .tasklist > button:checked:hover {
+  background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-active-hover.png");
 }
 /* ("> button > box >" on purpose: a window button's right-click menu is filed
    under the button, and a plain descendant rule turned its text white-on-white) */

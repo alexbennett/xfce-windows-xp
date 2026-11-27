@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Taskbar window buttons are taller (26px frame, up from about 23.5) with the
+  icon centred: the theme's button images are cropped of their empty rows.
 - Start menu: no My Music or Help and Support entries.
 - `gtk3-nocsd` recommended: GTK 3 apps that draw their own title bar (Help,
   Archive Manager, Disks, ...) get the XP title bar and a beige toolbar.

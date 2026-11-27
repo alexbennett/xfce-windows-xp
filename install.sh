@@ -128,6 +128,8 @@ mkdir -p "$THEMES_DIR"
 track "$THEMES_DIR/$THEME_NAME"
 rm -rf "${THEMES_DIR:?}/$THEME_NAME"
 cp -a "$XP_CACHE/theme/$THEME_NAME" "$THEMES_DIR/"
+# Taskbar button images without their empty top/bottom rows (see xp-luna.css)
+python3 "$REPO/tools/crop-task-buttons.py" "$THEMES_DIR/$THEME_NAME/cinnamon"
 # XP shows the window's own icon at the left of the title bar
 echo 'show_app_icon=true' >> "$THEMES_DIR/$THEME_NAME/xfwm4/themerc"
 # 2x copy of the window borders for HiDPI screens (pixel-doubled, crisp)
