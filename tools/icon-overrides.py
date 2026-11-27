@@ -23,6 +23,7 @@ APPS = {
     'org.xfce.settings.manager': 'gnome-control-center',
     'xfce4-settings-manager': 'gnome-control-center',
     'org.xfce.panel': 'gnome-panel',
+    'org.xfce.panel.showdesktop': 'user-desktop',   # Quick Launch "Show Desktop"
     'org.xfce.xfdesktop': 'gnome-settings-background',
     'org.xfce.settings.display': 'preferences-desktop-display',
     'org.xfce.settings.keyboard': 'preferences-desktop-keyboard',

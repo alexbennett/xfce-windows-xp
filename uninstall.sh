@@ -53,7 +53,7 @@ if [ -f "$XP_CONFIG/gtk-3.0/gtk.css" ]; then
   mv "$XP_CONFIG/gtk-3.0/gtk.css.tmp" "$XP_CONFIG/gtk-3.0/gtk.css"
   [ -s "$XP_CONFIG/gtk-3.0/gtk.css" ] || [ -e "$XP_BACKUP/config/gtk-3.0/gtk.css" ] || rm -f "$XP_CONFIG/gtk-3.0/gtk.css"
 fi
-for f in gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9; do
+for f in gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9 xfce4/panel/launcher-11 xfce4/panel/launcher-12 xfce4/panel/launcher-13; do
   rm -rf "${XP_CONFIG:?}/$f"
   if [ -e "$XP_BACKUP/config/$f" ] || [ -L "$XP_BACKUP/config/$f" ]; then
     mkdir -p "$XP_CONFIG/$(dirname "$f")"

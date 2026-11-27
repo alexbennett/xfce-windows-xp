@@ -2,6 +2,38 @@
    dropdowns in every GTK3 app. Installed as ~/.config/gtk-3.0/xp-luna.css and
    loaded from gtk.css. install.sh fills in the home-folder paths below. */
 
+/* The taskbar itself: XP's gradient, sampled row by row from a real XP
+   screenshot (30 rows, one colour each). Flat panel buttons (Quick Launch,
+   Show Desktop) sit on the same gradient. */
+.xfce4-panel.panel,
+.xfce4-panel.panel button.flat {
+  background-color: #2758d6;
+  background-image: linear-gradient(to bottom,
+      #2c62cc 0.00%, #2c62cc 3.33%, #4984d9 3.33%, #4984d9 6.67%, #4d8dee 6.67%, #4d8dee 10.00%,
+      #3879e2 10.00%, #3879e2 13.33%, #2b69d7 13.33%, #2b69d7 16.67%, #245fd3 16.67%, #245fd3 20.00%,
+      #225bd3 20.00%, #225bd3 23.33%, #2059d4 23.33%, #2059d4 26.67%, #2058d5 26.67%, #2058d5 30.00%,
+      #2158d6 30.00%, #2158d6 33.33%, #2159d6 33.33%, #2159d6 36.67%, #225ad7 36.67%, #225ad7 40.00%,
+      #235bd9 40.00%, #235bd9 43.33%, #245cda 43.33%, #245cda 46.67%, #255edb 46.67%, #255edb 50.00%,
+      #255edb 50.00%, #255edb 53.33%, #265ddb 53.33%, #265ddb 56.67%, #265ddb 56.67%, #265ddb 60.00%,
+      #275fdd 60.00%, #275fdd 63.33%, #275fdd 63.33%, #275fdd 66.67%, #2760dd 66.67%, #2760dd 70.00%,
+      #2760dd 70.00%, #2760dd 73.33%, #2762de 73.33%, #2762de 76.67%, #2762de 76.67%, #2762de 80.00%,
+      #2863df 80.00%, #2863df 83.33%, #2762dd 83.33%, #2762dd 86.67%, #2961dd 86.67%, #2961dd 90.00%,
+      #245bd4 90.00%, #245bd4 93.33%, #1c4fc2 93.33%, #1c4fc2 96.67%, #1142b1 96.67%, #1142b1 100.00%);
+  background-size: 100% 100%;
+}
+
+/* Quick Launch / Show Desktop: XP shows a thin raised frame on hover and a
+   sunken one while pressed */
+.xfce4-panel.panel button.flat:hover {
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.55), inset -1px -1px rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+}
+.xfce4-panel.panel button.flat:active,
+.xfce4-panel.panel button.flat:checked {
+  box-shadow: inset 1px 1px rgba(0, 0, 0, 0.35), inset -1px -1px rgba(255, 255, 255, 0.35);
+  border-radius: 2px;
+}
+
 /* Green "start" button (panel launcher that opens ~/.local/bin/xp-start-menu) */
 .xfce4-panel.panel #launcher-1 button,
 .xfce4-panel.panel #launcher-1 button.flat {
@@ -9,13 +41,13 @@
   background-image: url("@HOME@/.icons/Windows-XP/128x128/apps/start-here.png"),
                     url("@HOME@/.themes/Windows XP Luna/cinnamon/menu-box.png");
   background-size: 20px 20px, 100% 100%;
-  background-position: 8px center, 0 0;
+  background-position: 9px center, 0 0;
   background-repeat: no-repeat, no-repeat;
   border: none;
   border-radius: 0;
   box-shadow: none;
   margin: 0;
-  padding: 0 26px 0 33px;
+  padding: 0 31px 0 35px;   /* XP: "start" from x=35, green ends at ~95 */
 }
 .xfce4-panel.panel #launcher-1 button:hover {
   background-image: url("@HOME@/.icons/Windows-XP/128x128/apps/start-here.png"),
@@ -30,7 +62,7 @@
   color: #ffffff;
   font-weight: bold;
   font-style: italic;
-  font-size: 130%;
+  font-size: 140%;
   text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.75);
 }
 
@@ -42,8 +74,8 @@
 }
 /* The images are copies of the theme's button images with their empty top and
    bottom rows cropped off (install.sh), so the visible frame is the whole
-   button: 26px tall in the 34px taskbar. Keep it an even height: the 16px
-   icon then gets the same space above and below. */
+   button: 24px tall in the 30px taskbar, as on XP. Keep it an even height:
+   the 16px icon then gets the same space above and below. */
 .xfce4-panel.panel .tasklist > button {
   border: none;
   border-radius: 3px;
@@ -52,8 +84,8 @@
   background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-normal.png");
   background-size: 100% 100%;
   background-origin: border-box;
-  margin: 4px 1px 4px 1px;
-  padding: 0 6px;
+  margin: 3px 1px 3px 1px;
+  padding: 0 6px 0 10px;    /* XP: icon 10px in from the left edge */
 }
 .xfce4-panel.panel .tasklist > button:hover {
   background-image: url("@HOME@/.themes/Windows XP Luna/cinnamon/xp-task-hover.png");
@@ -71,6 +103,7 @@
 .xfce4-panel.panel .tasklist > button > box > image,
 .xfce4-panel.panel .tasklist > button > box > image.minimized {
   opacity: 1;
+  padding: 0;
 }
 .xfce4-panel.panel .tasklist > button > box > label,
 .xfce4-panel.panel .tasklist > button > box > label:disabled,
@@ -78,6 +111,8 @@
   color: #ffffff;
   opacity: 1;
   text-shadow: none;
+  font-size: 8pt;           /* XP: Tahoma 8pt */
+  margin-left: -2px;        /* XP: 3px between icon and title */
 }
 
 /* Tray box: XP's light-blue gradient with its dark/light left edge.
@@ -88,9 +123,16 @@
 .xfce4-panel.panel #systray-4 > * {
   background-color: #0f8ff0;
   background-image: linear-gradient(to bottom,
-      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
-      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
-      #1394e5 96%, #1582da 100%);
+      #1056ae 0.00%, #1056ae 3.33%, #30a6ea 3.33%, #30a6ea 6.67%, #2badf8 6.67%, #2badf8 10.00%,
+      #1499e8 10.00%, #1499e8 13.33%, #118ee2 13.33%, #118ee2 16.67%, #1289df 16.67%, #1289df 20.00%,
+      #1286df 20.00%, #1286df 23.33%, #1286e0 23.33%, #1286e0 26.67%, #1286e1 26.67%, #1286e1 30.00%,
+      #1186e2 30.00%, #1186e2 33.33%, #1186e1 33.33%, #1186e1 36.67%, #1186e1 36.67%, #1186e1 40.00%,
+      #1187e2 40.00%, #1187e2 43.33%, #1087e2 43.33%, #1087e2 46.67%, #1188e2 46.67%, #1188e2 50.00%,
+      #1188e2 50.00%, #1188e2 53.33%, #1089e3 53.33%, #1089e3 56.67%, #0f8ae4 56.67%, #0f8ae4 60.00%,
+      #0e8be5 60.00%, #0e8be5 63.33%, #0c8be5 63.33%, #0c8be5 66.67%, #0a8ce7 66.67%, #0a8ce7 70.00%,
+      #0b8de8 70.00%, #0b8de8 73.33%, #0c90ec 73.33%, #0c90ec 76.67%, #0e92ee 76.67%, #0e92ee 80.00%,
+      #1092ee 80.00%, #1092ee 83.33%, #1090ec 83.33%, #1090ec 86.67%, #128ce9 86.67%, #128ce9 90.00%,
+      #1588e7 90.00%, #1588e7 93.33%, #107ada 93.33%, #107ada 96.67%, #0062c3 96.67%, #0062c3 100.00%);
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -100,9 +142,16 @@
   background-image: linear-gradient(to right,
       #0a2e52 0px, #0a2e52 1px, #22bce6 1px, #23c6f5 2px, transparent 2px),
     linear-gradient(to bottom,
-      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
-      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
-      #1394e5 96%, #1582da 100%);
+      #1056ae 0.00%, #1056ae 3.33%, #30a6ea 3.33%, #30a6ea 6.67%, #2badf8 6.67%, #2badf8 10.00%,
+      #1499e8 10.00%, #1499e8 13.33%, #118ee2 13.33%, #118ee2 16.67%, #1289df 16.67%, #1289df 20.00%,
+      #1286df 20.00%, #1286df 23.33%, #1286e0 23.33%, #1286e0 26.67%, #1286e1 26.67%, #1286e1 30.00%,
+      #1186e2 30.00%, #1186e2 33.33%, #1186e1 33.33%, #1186e1 36.67%, #1186e1 36.67%, #1186e1 40.00%,
+      #1187e2 40.00%, #1187e2 43.33%, #1087e2 43.33%, #1087e2 46.67%, #1188e2 46.67%, #1188e2 50.00%,
+      #1188e2 50.00%, #1188e2 53.33%, #1089e3 53.33%, #1089e3 56.67%, #0f8ae4 56.67%, #0f8ae4 60.00%,
+      #0e8be5 60.00%, #0e8be5 63.33%, #0c8be5 63.33%, #0c8be5 66.67%, #0a8ce7 66.67%, #0a8ce7 70.00%,
+      #0b8de8 70.00%, #0b8de8 73.33%, #0c90ec 73.33%, #0c90ec 76.67%, #0e92ee 76.67%, #0e92ee 80.00%,
+      #1092ee 80.00%, #1092ee 83.33%, #1090ec 83.33%, #1090ec 86.67%, #128ce9 86.67%, #128ce9 90.00%,
+      #1588e7 90.00%, #1588e7 93.33%, #107ada 93.33%, #107ada 96.67%, #0062c3 96.67%, #0062c3 100.00%);
 }
 .xfce4-panel.panel #systray-4 button,
 .xfce4-panel.panel #systray-4 button:hover,
@@ -120,11 +169,10 @@
 .xfce4-panel.panel #systray-4 button:not(#sn-button) {
   -gtk-icon-transform: rotate(180deg);
 }
-/* Volume and battery are square plugins as wide as the taskbar is tall, so they
-   sit about 33px apart; space the other tray icons the same way so every icon
-   in the tray is evenly spaced. */
+/* Volume and battery are square plugins as wide as the taskbar is tall (30px),
+   so space the other tray icons the same way: every tray icon evenly spaced. */
 .xfce4-panel.panel #systray-4 #sn-button {
-  padding: 0 8px;
+  padding: 0 7px;
 }
 
 /* Screenshot button, volume, battery and clock continue the same gradient */
@@ -134,9 +182,16 @@
 .xfce4-panel.panel #clock-8 button {
   background-color: #0f8ff0;
   background-image: linear-gradient(to bottom,
-      #16adf0 0%, #19b9f3 4%, #1399eb 12%, #1290e8 20%,
-      #0d8dea 48%, #0d93ed 68%, #0d9ef1 80%, #0fa0ef 88%,
-      #1394e5 96%, #1582da 100%);
+      #1056ae 0.00%, #1056ae 3.33%, #30a6ea 3.33%, #30a6ea 6.67%, #2badf8 6.67%, #2badf8 10.00%,
+      #1499e8 10.00%, #1499e8 13.33%, #118ee2 13.33%, #118ee2 16.67%, #1289df 16.67%, #1289df 20.00%,
+      #1286df 20.00%, #1286df 23.33%, #1286e0 23.33%, #1286e0 26.67%, #1286e1 26.67%, #1286e1 30.00%,
+      #1186e2 30.00%, #1186e2 33.33%, #1186e1 33.33%, #1186e1 36.67%, #1186e1 36.67%, #1186e1 40.00%,
+      #1187e2 40.00%, #1187e2 43.33%, #1087e2 43.33%, #1087e2 46.67%, #1188e2 46.67%, #1188e2 50.00%,
+      #1188e2 50.00%, #1188e2 53.33%, #1089e3 53.33%, #1089e3 56.67%, #0f8ae4 56.67%, #0f8ae4 60.00%,
+      #0e8be5 60.00%, #0e8be5 63.33%, #0c8be5 63.33%, #0c8be5 66.67%, #0a8ce7 66.67%, #0a8ce7 70.00%,
+      #0b8de8 70.00%, #0b8de8 73.33%, #0c90ec 73.33%, #0c90ec 76.67%, #0e92ee 76.67%, #0e92ee 80.00%,
+      #1092ee 80.00%, #1092ee 83.33%, #1090ec 83.33%, #1090ec 86.67%, #128ce9 86.67%, #128ce9 90.00%,
+      #1588e7 90.00%, #1588e7 93.33%, #107ada 93.33%, #107ada 96.67%, #0062c3 96.67%, #0062c3 100.00%);
   border: none;
   border-radius: 0;
   box-shadow: none;
@@ -149,6 +204,7 @@
 }
 .xfce4-panel.panel #clock-8 button label {
   color: #ffffff;
+  font-size: 8pt;           /* XP: Tahoma 8pt */
 }
 
 /* ===== Dropdowns in every GTK3 app ===== */

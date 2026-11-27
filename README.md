@@ -64,9 +64,12 @@ the files the installer added. Then log out and back in.
 
 ![Close-up of the taskbar: Start button, window button and tray](docs/screenshots/taskbar.png)
 
-- **Taskbar**: green Start button; one rounded blue button per window; a
-  light-blue tray with the volume, battery and clock (`5:24 PM`). App tray
-  icons sit behind the arrow, like XP's "Hide inactive icons".
+- **Taskbar**, matched against a real XP screenshot: 30px tall with XP's
+  gradient, the green Start button, a Quick Launch area (Show Desktop, your
+  web browser, the file manager and the terminal), 160px window buttons with
+  8pt titles, and a light-blue tray with the volume, battery and clock
+  (`5:24 PM`). App tray icons sit behind the arrow, like XP's "Hide inactive
+  icons".
 - **Start menu**: your picture and name, pinned browser and file manager,
   most-used apps, an **All Programs** cascade, My Documents / My Pictures /
   My Computer, Control Panel, Search, Run..., and Log Off / Turn Off
@@ -119,7 +122,10 @@ optional:
 **Tray**: click the arrow to show hidden icons. To keep an app's icon always
 visible, remove it from *Panel Preferences > Items > Status Tray > Hidden*.
 
-**Taskbar height**: *Panel Preferences > Display > Row size* (34 by default).
+**Quick Launch**: right-click an icon > *Properties* to change what it
+opens, or add launchers next to it from *Panel Preferences > Items*.
+
+**Taskbar height**: *Panel Preferences > Display > Row size* (30, as on XP).
 
 ## Known limitations
 

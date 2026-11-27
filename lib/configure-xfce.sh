@@ -66,9 +66,10 @@ set_u xfce4-desktop /desktop-icons/icon-size 32
 set_b xfce4-desktop /desktop-icons/use-custom-font-size true
 set_d xfce4-desktop /desktop-icons/font-size 9
 
-# --- Taskbar: start | window buttons | ... | tray, volume, battery, clock ------
-# Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #systray-4,
-# #launcher-9 (screenshot), #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
+# --- Taskbar: start | quick launch | window buttons | ... | tray, volume, battery, clock
+# Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #showdesktop-10,
+# #launcher-11..13 (quick launch), #systray-4, #launcher-9 (screenshot),
+# #pulseaudio-5, #power-manager-plugin-6 and #clock-8.
 q -c xfce4-panel -p /panels -r -R 2>/dev/null
 q -c xfce4-panel -p /plugins -r -R 2>/dev/null
 set_i xfce4-panel /configver 2
@@ -76,7 +77,7 @@ q -c xfce4-panel -p /panels -n -a -t int -s 1
 P=/panels/panel-1
 set_s xfce4-panel $P/position "p=10;x=0;y=0"   # bottom edge
 set_u xfce4-panel $P/length 100
-set_u xfce4-panel $P/size 34
+set_u xfce4-panel $P/size 30          # XP's taskbar height
 set_u xfce4-panel $P/icon-size 16
 set_b xfce4-panel $P/position-locked true
 set_u xfce4-panel $P/mode 0
@@ -101,7 +102,7 @@ elif command -v gnome-screenshot >/dev/null; then
   shot_cmd="gnome-screenshot -i"; print_cmds=("gnome-screenshot -a" "gnome-screenshot -w" "gnome-screenshot")
 fi
 
-ids=(1 2 3 4)
+ids=(1 10 11 12 13 14 2 3 4)
 [ -n "$shot_cmd" ] && ids+=(9)
 have_plugin pulseaudio && ids+=(5)
 have_plugin power-manager-plugin && ids+=(6)
@@ -126,6 +127,57 @@ set_s xfce4-panel /plugins/plugin-1 launcher
 set_strings xfce4-panel /plugins/plugin-1/items xp-start.desktop
 set_b xfce4-panel /plugins/plugin-1/show-label true
 set_b xfce4-panel /plugins/plugin-1/disable-tooltips true
+
+# 10-14: Quick Launch: show desktop, web browser, file manager, terminal, gap
+set_s xfce4-panel /plugins/plugin-10 showdesktop
+ql_item() {   # ql_item ID FILE.desktop : one launcher plugin with a copied/created entry
+  set_s xfce4-panel "/plugins/plugin-$1" launcher
+  set_strings xfce4-panel "/plugins/plugin-$1/items" "$2"
+  set_b xfce4-panel "/plugins/plugin-$1/show-label" false
+}
+for n in 11 12 13; do rm -rf "$XP_CONFIG/xfce4/panel/launcher-$n"; mkdir -p "$XP_CONFIG/xfce4/panel/launcher-$n"; done
+# web browser: the default browser's own entry (skipping non-browsers that
+# register for https links), else a generic one
+browser_entry=$(python3 - <<'PY' 2>/dev/null
+import gi
+gi.require_version('Gio', '2.0')
+from gi.repository import Gio
+ok = lambda i: i is not None and i.get_id() and 'WebBrowser' in (i.get_categories() or '')
+d = Gio.AppInfo.get_default_for_uri_scheme('https')
+if not ok(d):
+    d = next((i for i in Gio.AppInfo.get_recommended_for_type('x-scheme-handler/https') + Gio.AppInfo.get_all()
+              if ok(i) and i.should_show()), None)
+print(d.get_filename() if d else '')
+PY
+)
+if [ -n "$browser_entry" ] && [ -f "$browser_entry" ]; then
+  cp "$browser_entry" "$XP_CONFIG/xfce4/panel/launcher-11/"; ql_item 11 "$(basename "$browser_entry")"
+else
+  printf '[Desktop Entry]\nType=Application\nName=Web Browser\nExec=exo-open --launch WebBrowser\nIcon=web-browser\n' \
+    > "$XP_CONFIG/xfce4/panel/launcher-11/web-browser.desktop"; ql_item 11 web-browser.desktop
+fi
+# file manager
+fm_entry=""
+for f in "$APPS_DIR/caja-browser.desktop" /usr/share/applications/caja-browser.desktop \
+         /usr/share/applications/thunar.desktop /usr/share/applications/org.gnome.Nautilus.desktop \
+         /usr/share/applications/nemo.desktop /usr/share/applications/pcmanfm.desktop; do
+  [ -f "$f" ] && { fm_entry="$f"; break; }
+done
+if [ -n "$fm_entry" ]; then
+  cp "$fm_entry" "$XP_CONFIG/xfce4/panel/launcher-12/"; ql_item 12 "$(basename "$fm_entry")"
+else
+  printf '[Desktop Entry]\nType=Application\nName=Files\nExec=exo-open --launch FileManager\nIcon=system-file-manager\n' \
+    > "$XP_CONFIG/xfce4/panel/launcher-12/file-manager.desktop"; ql_item 12 file-manager.desktop
+fi
+# terminal: whichever terminal XFCE is set to use
+term_cmd="exo-open --launch TerminalEmulator"
+command -v exo-open >/dev/null || term_cmd="x-terminal-emulator"
+printf '[Desktop Entry]\nType=Application\nName=Terminal\nExec=%s\nIcon=utilities-terminal\n' "$term_cmd" \
+  > "$XP_CONFIG/xfce4/panel/launcher-13/terminal.desktop"; ql_item 13 terminal.desktop
+# a little space before the window buttons, as on XP
+set_s xfce4-panel /plugins/plugin-14 separator
+set_b xfce4-panel /plugins/plugin-14/expand false
+set_u xfce4-panel /plugins/plugin-14/style 0
 
 # 2: window buttons, one per window with its title, never grouped
 set_s xfce4-panel /plugins/plugin-2 tasklist

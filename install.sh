@@ -93,7 +93,7 @@ if [ ! -d "$XP_BACKUP" ]; then
     if [ -f "$XFCONF_XML_DIR/$ch.xml" ]; then cp "$XFCONF_XML_DIR/$ch.xml" "$XP_BACKUP/xfconf/"
     else touch "$XP_BACKUP/xfconf/$ch.absent"; fi
   done
-  for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9; do
+  for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9 xfce4/panel/launcher-11 xfce4/panel/launcher-12 xfce4/panel/launcher-13; do
     if [ -e "$XP_CONFIG/$f" ] || [ -L "$XP_CONFIG/$f" ]; then
       mkdir -p "$XP_BACKUP/config/$(dirname "$f")"
       cp -a "$XP_CONFIG/$f" "$XP_BACKUP/config/$f"
