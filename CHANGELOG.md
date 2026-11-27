@@ -7,8 +7,8 @@
   nudged in between the last icon and the clock.
 - Tray: the screenshot camera is a regular tray icon (started at login)
   instead of a panel launcher, so it's spaced like the other icons.
-- Quick Launch: hovering an icon shows XP's frame without brightening the
-  icon itself.
+- Quick Launch: hovering an icon changes nothing (no frame, no brightening);
+  a sunken frame still shows while it's pressed.
 
 - Taskbar matched against a real XP screenshot: 30px tall with XP's gradient
   (sampled row by row), Start button sized like XP's, window buttons 24px tall

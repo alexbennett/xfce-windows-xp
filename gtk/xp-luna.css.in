@@ -22,12 +22,9 @@
   background-size: 100% 100%;
 }
 
-/* Quick Launch / Show Desktop: XP shows a thin raised frame on hover and a
-   sunken one while pressed, and leaves the icon itself alone (the theme
-   would brighten it) */
+/* Quick Launch / Show Desktop: hovering changes nothing (the theme would
+   brighten the icon); a sunken frame shows while pressed */
 .xfce4-panel.panel button.flat:hover {
-  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.55), inset -1px -1px rgba(0, 0, 0, 0.3);
-  border-radius: 2px;
   -gtk-icon-effect: none;
 }
 .xfce4-panel.panel button.flat:active,
