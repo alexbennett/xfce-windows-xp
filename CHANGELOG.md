@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Win+L locks the screen and Ctrl+Shift+Esc opens a task manager, as on XP.
+- The Windows key opens Start when released, only if tapped on its own
+  (bin/xp-super-key, needs python3-xlib). XFCE fired it as the key went down,
+  so Win+E, Win+L and every other Windows-key shortcut opened Start as well.
+- Closing a laptop's lid stands by and locks, as on XP. XFCE's default only
+  locks the screen, which on Ubuntu with GDM (no screen locker for XFCE) did
+  nothing; the installer now recommends xfce4-screensaver and, without a
+  locker, sleeps without locking instead of stopping at a question.
+
 - Tray: half the space between icons (7px instead of 14px), with volume and
   battery moved to the left of the tray so the gaps stay even, and the arrow
   nudged in between the last icon and the clock.

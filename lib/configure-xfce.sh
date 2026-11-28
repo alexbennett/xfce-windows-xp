@@ -267,16 +267,58 @@ set_s xfce4-panel /plugins/plugin-8/digital-time-format "%-I:%M %p"
 set_s xfce4-panel /plugins/plugin-8/digital-format "%-I:%M %p"
 set_s xfce4-panel /plugins/plugin-8/tooltip-format "%A, %B %d, %Y"
 
-# --- Keys: Windows key opens Start, Win+E the file manager, Print screenshots --
+# --- Keys: Windows key opens Start, Win+E the file manager, Win+L locks, ---------
+# Ctrl+Shift+Esc opens a task manager, Print takes screenshots
 if command -v caja >/dev/null; then fm_cmd="caja --browser"
 elif command -v thunar >/dev/null; then fm_cmd="thunar"
 else fm_cmd="exo-open --launch FileManager"; fi
-set_s xfce4-keyboard-shortcuts "/commands/custom/Super_L" "$BIN_DIR/xp-start-menu"
+# The Windows key alone opens Start when released, like XP: bin/xp-super-key,
+# started now and at login. (An XFCE shortcut on Super_L would fire as the key
+# goes down, popping Start open on every Win+<key> shortcut too; that's only the
+# fallback without python3-xlib.)
+SUPER_AUTOSTART="$XP_CONFIG/autostart/xp-luna-super-key.desktop"
+if python3 -c 'import Xlib.ext.record' 2>/dev/null; then
+  q -c xfce4-keyboard-shortcuts -p "/commands/custom/Super_L" -r 2>/dev/null
+  mkdir -p "$XP_CONFIG/autostart"
+  track "$SUPER_AUTOSTART"
+  cat > "$SUPER_AUTOSTART" <<AUTOSTART
+[Desktop Entry]
+Type=Application
+Name=Windows key opens Start
+Comment=Opens the Start menu when the Windows key is tapped on its own
+Exec=$BIN_DIR/xp-super-key $BIN_DIR/xp-start-menu
+OnlyShowIn=XFCE;
+NoDisplay=true
+AUTOSTART
+  if on_bus org.xfce.Panel; then setsid -f "$BIN_DIR/xp-super-key" "$BIN_DIR/xp-start-menu" >/dev/null 2>&1; fi
+else
+  rm -f "$SUPER_AUTOSTART"
+  set_s xfce4-keyboard-shortcuts "/commands/custom/Super_L" "$BIN_DIR/xp-start-menu"
+fi
 set_s xfce4-keyboard-shortcuts "/commands/custom/<Super>e" "$fm_cmd"
+set_s xfce4-keyboard-shortcuts "/commands/custom/<Super>l" "xflock4"
+for tm in xfce4-taskmanager gnome-system-monitor mate-system-monitor; do
+  if command -v "$tm" >/dev/null; then
+    set_s xfce4-keyboard-shortcuts "/commands/custom/<Primary><Shift>Escape" "$tm"; break
+  fi
+done
 if [ -n "$shot_cmd" ]; then
   set_s xfce4-keyboard-shortcuts "/commands/custom/Print" "${print_cmds[0]}"
   set_s xfce4-keyboard-shortcuts "/commands/custom/<Alt>Print" "${print_cmds[1]}"
   set_s xfce4-keyboard-shortcuts "/commands/custom/<Shift>Print" "${print_cmds[2]}"
+fi
+
+# --- Closing the lid: stand by, as on XP laptops ----------------------------------
+# XFCE's default is to only lock the screen, which with no screen locker
+# installed (Ubuntu with GDM has none) does nothing at all. Lock before sleeping
+# when a locker is there; without one, XFCE would stop at a "continue without
+# locking?" question with the lid already shut, and never sleep.
+set_u xfce4-power-manager /xfce4-power-manager/lid-action-on-ac 1
+set_u xfce4-power-manager /xfce4-power-manager/lid-action-on-battery 1
+if have_locker; then
+  set_b xfce4-power-manager /xfce4-power-manager/lock-screen-suspend-hibernate true
+else
+  set_b xfce4-power-manager /xfce4-power-manager/lock-screen-suspend-hibernate false
 fi
 
 # --- Optional app tweaks -------------------------------------------------------

@@ -43,6 +43,13 @@ XP_CHANNELS="xsettings xfwm4 xfce4-panel xfce4-desktop xfce4-keyboard-shortcuts 
 XFCONF_XML_DIR="$XP_CONFIG/xfce4/xfconf/xfce-perchannel-xml"
 
 # on_bus NAME: is NAME (e.g. org.xfce.Panel) running in this session?
+# a screen locker xflock4 can use (XFCE's Lock Screen, Win+L, locking before sleep)
+have_locker() {
+  command -v xfce4-screensaver >/dev/null || command -v xscreensaver-command >/dev/null ||
+    command -v light-locker-command >/dev/null ||
+    [ -n "$(xfconf-query -c xfce4-session -p /general/LockCommand 2>/dev/null)" ]
+}
+
 on_bus() {
   gdbus call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
     --method org.freedesktop.DBus.NameHasOwner "$1" 2>/dev/null | grep -q true

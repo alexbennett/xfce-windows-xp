@@ -63,6 +63,14 @@ fi
 if ! command -v gtk3-nocsd >/dev/null; then
   warn "optional: sudo apt install gtk3-nocsd, so GTK 3 apps that draw their own title bar get XP title bars"
 fi
+if ! python3 -c 'import Xlib.ext.record' 2>/dev/null; then
+  warn "recommended: sudo apt install python3-xlib, so the Windows key opens Start only when"
+  warn "  tapped on its own (without it, Win+E, Win+L, ... also open the Start menu)"
+fi
+if ! have_locker; then
+  warn "recommended: sudo apt install xfce4-screensaver (then run this again), so Win+L and"
+  warn "  closing the lid lock the screen; without a screen locker they can't"
+fi
 if [ "$APPLY" = 1 ] && [ "${XDG_CURRENT_DESKTOP:-}" != "XFCE" ]; then
   warn "this isn't an XFCE session; files will be installed but settings only apply inside XFCE"
 fi
@@ -177,6 +185,8 @@ track "$BIN_DIR/xp-start-menu"
 install -m 755 "$REPO/bin/xp-start-menu" "$BIN_DIR/xp-start-menu"
 track "$BIN_DIR/xp-tray-screenshot"
 install -m 755 "$REPO/bin/xp-tray-screenshot" "$BIN_DIR/xp-tray-screenshot"
+track "$BIN_DIR/xp-super-key"
+install -m 755 "$REPO/bin/xp-super-key" "$BIN_DIR/xp-super-key"
 # Caja's "browser" entry is MATE-only; show it in XFCE menus too
 if [ -f /usr/share/applications/caja-browser.desktop ]; then
   mkdir -p "$APPS_DIR"

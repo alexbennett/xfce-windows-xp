@@ -18,7 +18,7 @@ XFCE session.
 1. Install the dependencies:
 
    ```bash
-   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins gtk3-nocsd
+   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins xfce4-screensaver python3-xlib gtk3-nocsd
    ```
 
 2. Run the installer:
@@ -28,6 +28,14 @@ XFCE session.
    ```
 
 3. Log out and back in, so every app picks up the new theme and cursor.
+
+`python3-xlib` lets the Windows key open Start only when it's tapped on its
+own, as on XP. Without it, Win+E, Win+L and the other Windows-key shortcuts
+also pop the Start menu open.
+
+`xfce4-screensaver` is the screen locker. Ubuntu's login screen (GDM)
+doesn't come with one for XFCE, and without it Win+L and closing the lid
+can't lock the screen.
 
 `gtk3-nocsd` is optional but recommended. GTK 3 apps that draw their own
 title bar (Help, Archive Manager, Disks, ...) then get the XP title bar, with
@@ -78,6 +86,11 @@ the files the installer added. Then log out and back in.
 - **Icons and cursors**: the XP icon theme, with XP artwork for built-in XFCE
   and GNOME tools, and XP cursors at every size.
 - **Menus**: XP-style menus, drop-down lists and popover menus in GTK 3 apps.
+- **Keys**: Windows key for Start (on release, when tapped on its own), Win+E
+  for the file manager, Win+L to lock,
+  Ctrl+Shift+Esc for the task manager.
+- **Laptops**: closing the lid stands by (sleeps) and locks the screen, as XP
+  did.
 - **Screenshots**: a camera icon in the tray; Print Screen (area),
   Alt+Print (window) and Shift+Print (full screen) use whichever of
   xfce4-screenshooter, ksnip, Flameshot or GNOME Screenshot is installed.
@@ -87,13 +100,15 @@ the files the installer added. Then log out and back in.
 
 - **Files**, all in your home folder: the theme, icons and cursors in
   `~/.themes` and `~/.icons`, the Start menu and the tray camera in
-  `~/.local/bin` (the camera starts at login from `~/.config/autostart`), a
+  `~/.local/bin` (the camera and the Windows-key helper start at login from
+  `~/.config/autostart`), a
   stylesheet in `~/.config/gtk-3.0` (added to `gtk.css` with one line), and
   the wallpaper.
 - **XFCE settings**: appearance, window manager and desktop settings.
   **Your panels are replaced** with the single XP taskbar. The Windows key
-  opens the Start menu, Win+E the file manager, and Print Screen takes
-  screenshots.
+  opens the Start menu, Win+E the file manager, Win+L locks, Ctrl+Shift+Esc
+  opens the task manager, and Print Screen takes screenshots. Closing the lid
+  sleeps (XFCE's default only locks the screen).
 - **On 2x screens**, Qt apps (VLC, ksnip, ...) are scaled to match, from the
   next login, through a marked block in `~/.xprofile`.
 - **Small app tweaks**, only if the app is installed: Tilix uses the XP title
