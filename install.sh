@@ -5,7 +5,10 @@
 #   ./install.sh               (from a checkout) install and apply to this XFCE session
 #   ./install.sh --scale 2     force 2x HiDPI scaling (default: auto)
 #   ./install.sh --no-apply    install files only; don't change XFCE settings
+#   ./install.sh --variant royale-noir    the black Royale Noir look
+#   ./install.sh --variant luna           back to blue Luna (the default)
 #   (options with curl: ... | bash -s -- --scale 2)
+# The variant is remembered: later runs keep it until you pass another.
 #
 # Before the first install, the settings it changes are saved and can be put
 # back with ./uninstall.sh.
@@ -31,12 +34,15 @@ REPO="$SELF_DIR"
 
 SCALE=auto
 APPLY=1
+VARIANT=""
 while [ $# -gt 0 ]; do
   case "$1" in
+    --variant) VARIANT="${2:-}"; shift 2 ;;
+    --variant=*) VARIANT="${1#*=}"; shift ;;
     --scale) SCALE="${2:-}"; shift 2 ;;
     --scale=*) SCALE="${1#*=}"; shift ;;
     --no-apply) APPLY=0; shift ;;
-    -h|--help) sed -n '2,12p' "$REPO/install.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$REPO/install.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) die "unknown option: $1 (try --help)" ;;
   esac
 done
@@ -82,6 +88,10 @@ if [ "$SCALE" = auto ]; then
   [ "${width:-0}" -ge 2560 ] 2>/dev/null && SCALE=2
 fi
 case "$SCALE" in 1|2) ;; *) die "--scale must be 1 or 2" ;; esac
+# colour variant: the one asked for, else the one used last time, else Luna
+[ -n "$VARIANT" ] || VARIANT="$(cat "$XP_VARIANT_FILE" 2>/dev/null || true)"
+[ -n "$VARIANT" ] || VARIANT=luna
+THEME_NAME="$(variant_theme "$VARIANT")" || die "--variant must be one of: $XP_VARIANTS"
 say "XP Luna for XFCE v$XP_VERSION (scale ${SCALE}x)"
 
 mkdir -p "$XP_DATA" "$XP_CACHE"
@@ -130,20 +140,28 @@ fetch theme  "$UPSTREAM_THEME_URL"  "$UPSTREAM_THEME_REV"
 fetch icons  "$UPSTREAM_ICONS_URL"  "$UPSTREAM_ICONS_REV"
 fetch cursor "$UPSTREAM_CURSOR_URL" "$UPSTREAM_CURSOR_REV"
 
-# --- GTK + window theme --------------------------------------------------------------
-say "Installing the $THEME_NAME theme"
+# --- GTK + window themes --------------------------------------------------------------
+# Both variants' themes, so switching is only a re-run with --variant
+say "Installing the Windows XP Luna and Royale Noir themes (using: $VARIANT)"
 mkdir -p "$THEMES_DIR"
-track "$THEMES_DIR/$THEME_NAME"
-rm -rf "${THEMES_DIR:?}/$THEME_NAME"
-cp -a "$XP_CACHE/theme/$THEME_NAME" "$THEMES_DIR/"
-# Taskbar button images without their empty top/bottom rows (see xp-luna.css)
-python3 "$REPO/tools/crop-task-buttons.py" "$THEMES_DIR/$THEME_NAME/cinnamon"
-# XP shows the window's own icon at the left of the title bar
-echo 'show_app_icon=true' >> "$THEMES_DIR/$THEME_NAME/xfwm4/themerc"
-# 2x copy of the window borders for HiDPI screens (pixel-doubled, crisp)
-track "$THEMES_DIR/$THEME_NAME-xhdpi"
-rm -rf "${THEMES_DIR:?}/$THEME_NAME-xhdpi"
-python3 "$REPO/tools/xfwm-hidpi.py" "$THEMES_DIR/$THEME_NAME/xfwm4" "$THEMES_DIR/$THEME_NAME-xhdpi/xfwm4"
+for v in $XP_VARIANTS; do
+  t="$(variant_theme "$v")"
+  track "$THEMES_DIR/$t"
+  rm -rf "${THEMES_DIR:?}/$t"
+  cp -a "$XP_CACHE/theme/$t" "$THEMES_DIR/"
+  # Taskbar button images without their empty top/bottom rows (see xp-luna.css)
+  python3 "$REPO/tools/crop-task-buttons.py" "$THEMES_DIR/$t/cinnamon"
+  # XP shows the window's own icon at the left of the title bar
+  echo 'show_app_icon=true' >> "$THEMES_DIR/$t/xfwm4/themerc"
+  # 2x copy of the window borders for HiDPI screens (pixel-doubled, crisp)
+  track "$THEMES_DIR/$t-xhdpi"
+  rm -rf "${THEMES_DIR:?}/$t-xhdpi"
+  python3 "$REPO/tools/xfwm-hidpi.py" "$THEMES_DIR/$t/xfwm4" "$THEMES_DIR/$t-xhdpi/xfwm4"
+  # the window-menu button that carries the app icon, where a theme has none
+  # (Royale Dark); made per size, as xfwm4 centres buttons per size
+  python3 "$REPO/tools/xfwm-menu-button.py" "$THEMES_DIR/$t/xfwm4"
+  python3 "$REPO/tools/xfwm-menu-button.py" "$THEMES_DIR/$t-xhdpi/xfwm4"
+done
 
 # --- Icons -----------------------------------------------------------------------------
 say "Installing the $ICON_NAME icons"
@@ -198,7 +216,9 @@ fi
 say "Installing taskbar and dropdown styles"
 mkdir -p "$XP_CONFIG/gtk-3.0"
 track "$XP_CONFIG/gtk-3.0/xp-luna.css"
-sed "s|@HOME@|$HOME|g" "$REPO/gtk/xp-luna.css.in" > "$XP_CONFIG/gtk-3.0/xp-luna.css"
+python3 "$REPO/tools/render-css.py" "$REPO/gtk/xp-luna.css.in" "$REPO/gtk/variants/$VARIANT.conf" "$HOME" \
+  > "$XP_CONFIG/gtk-3.0/xp-luna.css"
+echo "$VARIANT" > "$XP_VARIANT_FILE"
 IMPORT='@import url("xp-luna.css");'
 touch "$XP_CONFIG/gtk-3.0/gtk.css"
 grep -qxF "$IMPORT" "$XP_CONFIG/gtk-3.0/gtk.css" || printf '%s\n' "$IMPORT" >> "$XP_CONFIG/gtk-3.0/gtk.css"

@@ -11,7 +11,18 @@ XP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/$XP_NAME"
 XP_BACKUP="$XP_DATA/backup"           # state from before the first install
 XP_MANIFEST="$XP_DATA/installed-paths" # files/folders the installer created
 
-THEME_NAME="Windows XP Luna"
+THEME_NAME="Windows XP Luna"         # install.sh sets it from the variant
+# Colour variants (install.sh --variant): name -> GTK/window theme. Each has its
+# taskbar colours in gtk/variants/<name>.conf. The last one used is remembered.
+XP_VARIANTS="luna royale-noir"
+XP_VARIANT_FILE="$XP_DATA/variant"
+variant_theme() {
+  case "$1" in
+    luna) echo "Windows XP Luna" ;;
+    royale-noir) echo "Windows XP Royale Dark" ;;
+    *) return 1 ;;
+  esac
+}
 ICON_NAME="Windows-XP"
 CURSOR_NAME="ModernXP"
 

@@ -243,7 +243,8 @@ if have_plugin power-manager-plugin; then
 fi
 # xp-luna.css spaces the tray for both volume and battery; without one of them,
 # move the tray's left edge and the spacing onto what's there
-EDGE='box-shadow: inset 2px 0 #23c6f5, inset 1px 0 #0a2e52;'
+vconf="$REPO/gtk/variants/${VARIANT:-luna}.conf"
+EDGE="box-shadow: inset 2px 0 $(python3 "$REPO/tools/render-css.py" --get tray-edge-light "$vconf"), inset 1px 0 $(python3 "$REPO/tools/render-css.py" --get tray-edge-dark "$vconf");"
 tray_css=""
 if have_plugin pulseaudio && ! have_plugin power-manager-plugin; then
   tray_css="#pulseaudio-5 button { border-left-width: 0; padding-left: 0; }"

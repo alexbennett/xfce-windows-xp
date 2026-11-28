@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Royale Noir: `install.sh --variant royale-noir` switches to the black XP
+  look (B00merang's "Windows XP Royale Dark" theme), `--variant luna` back;
+  the choice is remembered. Only colours and artwork differ: the taskbar and
+  tray colours come from gtk/variants/*.conf (filled in by
+  tools/render-css.py), and the Start menu follows the active theme. Both
+  themes are installed, and window title bars show the app icon in both
+  (tools/xfwm-menu-button.py adds the button Royale Dark lacks).
+
 - Win+L locks the screen and Ctrl+Shift+Esc opens a task manager, as on XP.
 - The Windows key opens Start when released, only if tapped on its own
   (bin/xp-super-key, needs python3-xlib). XFCE fired it as the key went down,

@@ -53,9 +53,24 @@ curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/in
 | Option | Effect |
 | --- | --- |
 | `--scale 1` / `--scale 2` | Normal or 2x HiDPI scaling. |
+| `--variant luna` / `--variant royale-noir` | Blue Luna (the default) or black Royale Noir. Remembered for later runs. |
 | `--no-apply` | Install the files only; don't change any XFCE settings. |
 
 Running the installer again is safe; it refreshes everything.
+
+### Royale Noir
+
+The black **Royale Noir** look is the same desktop in different colours: a
+black taskbar, Start button and tray, dark title bars and a dark Start menu
+header. Everything else (layout, icons, cursors, keys) is identical. Switch
+with:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/alexbennett/xfce-windows-xp/main/install.sh | bash -s -- --variant royale-noir
+```
+
+and back with `--variant luna`. The choice is remembered, so later runs of the
+installer keep it.
 
 ## Uninstall
 
@@ -165,7 +180,8 @@ opens, or add launchers next to it from *Panel Preferences > Items*.
 The artwork is downloaded by the installer, pinned to tested versions, and is
 not included in this repo:
 
-- GTK, window and panel theme: [B00merang-Project/Windows-XP](https://github.com/B00merang-Project/Windows-XP) (GPL-3.0)
+- GTK, window and panel theme: [B00merang-Project/Windows-XP](https://github.com/B00merang-Project/Windows-XP) (GPL-3.0);
+  its "Windows XP Royale Dark" theme for Royale Noir
 - Icon theme: [B00merang-Artwork/Windows-XP](https://github.com/B00merang-Artwork/Windows-XP) (GPL-2.0)
 - Cursors: [na0miluv/modernXP-cursor-theme](https://github.com/na0miluv/modernXP-cursor-theme) (GPL-3.0),
   rebuilt here at more sizes with a lighter shadow
