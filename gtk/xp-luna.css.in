@@ -2,7 +2,7 @@
    dropdowns in every GTK3 app. Installed as ~/.config/gtk-3.0/xp-luna.css and
    loaded from gtk.css. install.sh fills in the @...@ placeholders with
    tools/render-css.py: paths, and the colours of the chosen variant (Luna or
-   Royale Noir, gtk/variants/*.conf). */
+   Royale Noir, from the files in gtk/variants). */
 
 /* The taskbar itself: XP's gradient, one flat band per row of the variant's
    taskbar (Luna's sampled from a real XP screenshot). Flat panel buttons
