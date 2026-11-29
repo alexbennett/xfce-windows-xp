@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Show Desktop, as on XP's Quick Launch: minimize every window to show the
+desktop, or bring them back if the desktop is showing.
+
+It switches the window manager's "showing desktop" mode, like XFCE's own Show
+Desktop button; it's a launcher so it can sit in Quick Launch at XP's spacing
+(see bin/xp-quick-launch-icons).
+"""
+import sys
+
+
+def with_xlib():
+    from Xlib import X, display
+    from Xlib.protocol import event
+    d = display.Display()
+    root = d.screen().root
+    atom = d.intern_atom('_NET_SHOWING_DESKTOP')
+    prop = root.get_full_property(atom, X.AnyPropertyType)
+    showing = bool(prop and prop.value[0])
+    msg = event.ClientMessage(window=root, client_type=atom, data=(32, [int(not showing), 0, 0, 0, 0]))
+    root.send_event(msg, event_mask=X.SubstructureRedirectMask | X.SubstructureNotifyMask)
+    d.flush()
+
+
+def with_wnck():
+    import gi
+    gi.require_version('Wnck', '3.0')
+    from gi.repository import Wnck
+    screen = Wnck.Screen.get_default()
+    screen.force_update()
+    screen.toggle_showing_desktop(not screen.get_showing_desktop())
+
+
+try:
+    with_xlib()
+except ImportError:
+    try:
+        with_wnck()
+    except (ImportError, ValueError):
+        sys.exit('xp-show-desktop: needs python3-xlib (or gir1.2-wnck-3.0)')

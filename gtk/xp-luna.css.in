@@ -6,7 +6,7 @@
 
 /* The taskbar itself: XP's gradient, one flat band per row of the variant's
    taskbar (Luna's sampled from a real XP screenshot). Flat panel buttons
-   (Quick Launch, Show Desktop) sit on the same gradient. */
+   sit on the same gradient. */
 .xfce4-panel.panel,
 .xfce4-panel.panel button.flat {
   background-color: @TASKBAR_COLOR@;
@@ -14,8 +14,8 @@
   background-size: 100% 100%;
 }
 
-/* Quick Launch / Show Desktop: hovering changes nothing (the theme would
-   brighten the icon); a sunken frame shows while pressed */
+/* Quick Launch: hovering changes nothing (the theme would brighten the icon);
+   a sunken frame shows while pressed */
 .xfce4-panel.panel button.flat:hover {
   -gtk-icon-effect: none;
 }
@@ -24,6 +24,35 @@
   box-shadow: inset 1px 1px rgba(0, 0, 0, 0.35), inset -1px -1px rgba(255, 255, 255, 0.35);
   border-radius: 2px;
   -gtk-icon-effect: none;
+}
+
+/* Quick Launch (Show Desktop, browser, files, terminal): 16px icons 7px apart,
+   as on XP. XFCE makes icon launchers squares as tall as the taskbar (14px
+   between icons), so these launchers show a label instead, which leaves their
+   width to this stylesheet: 23px wide, label hidden, icon drawn as the
+   background on the taskbar's own gradient (4px in, so it stays sharp at any
+   scale). bin/xp-quick-launch-icons adds which icon, at the end of this file,
+   with a .flat rule that outranks the background-image: none here. */
+.xfce4-panel.panel #launcher-10 button,
+.xfce4-panel.panel #launcher-11 button,
+.xfce4-panel.panel #launcher-12 button,
+.xfce4-panel.panel #launcher-13 button {
+  min-width: 23px;
+  padding: 0;
+  margin: 0;
+  background-color: transparent;
+  background-image: none;
+  background-size: 16px 16px;
+  background-position: 4px center;
+  background-repeat: no-repeat;
+}
+.xfce4-panel.panel #launcher-10 button label,
+.xfce4-panel.panel #launcher-11 button label,
+.xfce4-panel.panel #launcher-12 button label,
+.xfce4-panel.panel #launcher-13 button label {
+  font-size: 1px;
+  color: transparent;
+  text-shadow: none;
 }
 
 /* Green "start" button (panel launcher that opens ~/.local/bin/xp-start-menu) */

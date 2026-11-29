@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Draw the Quick Launch icons (Show Desktop, browser, files, terminal).
+
+XFCE makes every icon launcher a square as tall as the taskbar (30px), so
+16px icons end up 14px apart; XP has them 7px apart. These launchers are set
+to show a label instead, which lets xp-luna.css choose their width (and hide
+the label), and their icons are drawn by the stylesheet. This writes each
+launcher's icon, taken from its first item, into a block at the end of
+~/.config/gtk-3.0/xp-luna.css and restarts the taskbar if it changed.
+
+Run it after changing what a Quick Launch icon opens (right-click > Properties).
+install.sh runs it too.
+
+usage: xp-quick-launch-icons [--no-restart]
+"""
+import os
+import subprocess
+import sys
+
+import gi
+
+gi.require_version('GLib', '2.0')
+from gi.repository import GLib  # noqa: E402
+
+PLUGINS = (10, 11, 12, 13)   # Quick Launch, as lib/configure-xfce.sh sets it up
+CONFIG = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+CSS = os.path.join(CONFIG, 'gtk-3.0', 'xp-luna.css')
+BEGIN, END = '/* BEGIN xp-quick-launch-icons */', '/* END xp-quick-launch-icons */'
+
+
+def first_item(plugin):
+    """The .desktop file of the launcher's first item, or None."""
+    out = subprocess.run(['xfconf-query', '-c', 'xfce4-panel', '-p', f'/plugins/plugin-{plugin}/items'],
+                         capture_output=True, text=True).stdout
+    # "Value is an array with N items:", a blank line, then one item per line
+    items = [line.strip() for line in out.splitlines()[2:] if line.strip()]
+    if not items:
+        return None
+    path = os.path.join(CONFIG, 'xfce4', 'panel', f'launcher-{plugin}', items[0])   # absolute stays as is
+    return path if os.path.isfile(path) else None
+
+
+def icon_css(desktop_file):
+    kf = GLib.KeyFile()
+    try:
+        kf.load_from_file(desktop_file, GLib.KeyFileFlags.NONE)
+        icon = kf.get_string('Desktop Entry', 'Icon').strip()
+    except GLib.Error:
+        return None
+    if not icon:
+        return None
+    quoted = '"' + icon.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    return f'url({quoted})' if os.path.isabs(icon) else f'-gtk-icontheme({quoted})'
+
+
+def main():
+    rules = [BEGIN]
+    for plugin in PLUGINS:
+        entry = first_item(plugin)
+        image = icon_css(entry) if entry else None
+        if image:
+            rules.append(f'.xfce4-panel.panel #launcher-{plugin} button.flat {{ background-image: {image}; }}')
+    block = '\n'.join(rules + [END]) + '\n'
+    try:
+        with open(CSS, encoding='utf-8') as f:
+            css = f.read()
+    except OSError:
+        sys.exit(f'xp-quick-launch-icons: {CSS} is missing; run install.sh')
+    if BEGIN in css and END in css:
+        start, end = css.index(BEGIN), css.index(END) + len(END) + 1
+        if css[start:end] == block:
+            return
+        css = css[:start] + css[end:]
+    with open(CSS, 'w', encoding='utf-8') as f:
+        f.write(css.rstrip('\n') + '\n\n' + block)
+    if '--no-restart' not in sys.argv[1:]:
+        subprocess.run(['xfce4-panel', '-r'], stderr=subprocess.DEVNULL)
+
+
+if __name__ == '__main__':
+    main()

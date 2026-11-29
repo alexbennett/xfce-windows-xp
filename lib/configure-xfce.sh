@@ -67,8 +67,8 @@ set_b xfce4-desktop /desktop-icons/use-custom-font-size true
 set_d xfce4-desktop /desktop-icons/font-size 9
 
 # --- Taskbar: start | quick launch | window buttons | ... | volume, battery, tray, clock
-# Plugin ids are fixed: xp-luna.css styles them as #launcher-1, #showdesktop-10,
-# #launcher-11..13 (quick launch), #pulseaudio-5, #power-manager-plugin-6,
+# Plugin ids are fixed: xp-luna.css styles them as #launcher-1,
+# #launcher-10..13 (quick launch), #pulseaudio-5, #power-manager-plugin-6,
 # #systray-4 and #clock-8.
 q -c xfce4-panel -p /panels -r -R 2>/dev/null
 q -c xfce4-panel -p /plugins -r -R 2>/dev/null
@@ -130,14 +130,27 @@ set_strings xfce4-panel /plugins/plugin-1/items xp-start.desktop
 set_b xfce4-panel /plugins/plugin-1/show-label true
 set_b xfce4-panel /plugins/plugin-1/disable-tooltips true
 
-# 10-14: Quick Launch: show desktop, web browser, file manager, terminal, gap
-set_s xfce4-panel /plugins/plugin-10 showdesktop
+# 10-14: Quick Launch: show desktop, web browser, file manager, terminal, gap.
+# All launchers, set to show a label: that lets xp-luna.css space them as on XP
+# (an icon launcher is a square as tall as the taskbar), and
+# bin/xp-quick-launch-icons draws their icons.
 ql_item() {   # ql_item ID FILE.desktop : one launcher plugin with a copied/created entry
   set_s xfce4-panel "/plugins/plugin-$1" launcher
   set_strings xfce4-panel "/plugins/plugin-$1/items" "$2"
-  set_b xfce4-panel "/plugins/plugin-$1/show-label" false
+  set_b xfce4-panel "/plugins/plugin-$1/show-label" true
 }
-for n in 11 12 13; do rm -rf "$XP_CONFIG/xfce4/panel/launcher-$n"; mkdir -p "$XP_CONFIG/xfce4/panel/launcher-$n"; done
+for n in 10 11 12 13; do rm -rf "$XP_CONFIG/xfce4/panel/launcher-$n"; mkdir -p "$XP_CONFIG/xfce4/panel/launcher-$n"; done
+cat > "$XP_CONFIG/xfce4/panel/launcher-10/show-desktop.desktop" <<LAUNCHER
+[Desktop Entry]
+Type=Application
+Name=Show Desktop
+Comment=Minimize all windows, or bring them back
+Exec=$BIN_DIR/xp-show-desktop
+Icon=org.xfce.panel.showdesktop
+Terminal=false
+StartupNotify=false
+LAUNCHER
+ql_item 10 show-desktop.desktop
 # web browser: the default browser's own entry (skipping non-browsers that
 # register for https links), else a generic one
 browser_entry=$(python3 - <<'PY' 2>/dev/null
@@ -176,6 +189,7 @@ term_cmd="exo-open --launch TerminalEmulator"
 command -v exo-open >/dev/null || term_cmd="x-terminal-emulator"
 printf '[Desktop Entry]\nType=Application\nName=Terminal\nExec=%s\nIcon=utilities-terminal\n' "$term_cmd" \
   > "$XP_CONFIG/xfce4/panel/launcher-13/terminal.desktop"; ql_item 13 terminal.desktop
+python3 "$BIN_DIR/xp-quick-launch-icons" --no-restart
 # a little space before the window buttons, as on XP
 set_s xfce4-panel /plugins/plugin-14 separator
 set_b xfce4-panel /plugins/plugin-14/expand false

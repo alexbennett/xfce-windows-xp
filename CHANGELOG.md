@@ -26,6 +26,11 @@
   instead of a panel launcher, so it's spaced like the other icons.
 - Quick Launch: hovering an icon changes nothing (no frame, no brightening);
   a sunken frame still shows while it's pressed.
+- Quick Launch: icons 7px apart as on XP, half the space XFCE gave them (it
+  makes every icon launcher a square as tall as the taskbar). The launchers
+  show a hidden label so the stylesheet can set their width, and
+  bin/xp-quick-launch-icons draws their icons (run it after changing one).
+  Show Desktop is now a launcher too (bin/xp-show-desktop), like XP's.
 
 - Taskbar matched against a real XP screenshot: 30px tall with XP's gradient
   (sampled row by row), Start button sized like XP's, window buttons 24px tall

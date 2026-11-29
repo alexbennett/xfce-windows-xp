@@ -111,7 +111,7 @@ if [ ! -d "$XP_BACKUP" ]; then
     if [ -f "$XFCONF_XML_DIR/$ch.xml" ]; then cp "$XFCONF_XML_DIR/$ch.xml" "$XP_BACKUP/xfconf/"
     else touch "$XP_BACKUP/xfconf/$ch.absent"; fi
   done
-  for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9 xfce4/panel/launcher-11 xfce4/panel/launcher-12 xfce4/panel/launcher-13; do
+  for f in gtk-3.0/gtk.css gtk-4.0/gtk.css gtk-4.0/assets xfce4/panel/launcher-1 xfce4/panel/launcher-9 xfce4/panel/launcher-10 xfce4/panel/launcher-11 xfce4/panel/launcher-12 xfce4/panel/launcher-13; do
     if [ -e "$XP_CONFIG/$f" ] || [ -L "$XP_CONFIG/$f" ]; then
       mkdir -p "$XP_BACKUP/config/$(dirname "$f")"
       cp -a "$XP_CONFIG/$f" "$XP_BACKUP/config/$f"
@@ -205,6 +205,10 @@ track "$BIN_DIR/xp-tray-screenshot"
 install -m 755 "$REPO/bin/xp-tray-screenshot" "$BIN_DIR/xp-tray-screenshot"
 track "$BIN_DIR/xp-super-key"
 install -m 755 "$REPO/bin/xp-super-key" "$BIN_DIR/xp-super-key"
+track "$BIN_DIR/xp-show-desktop"
+install -m 755 "$REPO/bin/xp-show-desktop" "$BIN_DIR/xp-show-desktop"
+track "$BIN_DIR/xp-quick-launch-icons"
+install -m 755 "$REPO/bin/xp-quick-launch-icons" "$BIN_DIR/xp-quick-launch-icons"
 # Caja's "browser" entry is MATE-only; show it in XFCE menus too
 if [ -f /usr/share/applications/caja-browser.desktop ]; then
   mkdir -p "$APPS_DIR"

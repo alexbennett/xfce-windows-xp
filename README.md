@@ -157,7 +157,9 @@ To drop the screenshot camera, delete
 `~/.config/autostart/xp-luna-screenshot.desktop` and log out and back in.
 
 **Quick Launch**: right-click an icon > *Properties* to change what it
-opens, or add launchers next to it from *Panel Preferences > Items*.
+opens, then run `~/.local/bin/xp-quick-launch-icons` to update its picture
+(the stylesheet draws these icons, so they can sit 7px apart as on XP). Or add
+launchers next to it from *Panel Preferences > Items*.
 
 **Taskbar height**: *Panel Preferences > Display > Row size* (30, as on XP).
 
