@@ -66,9 +66,6 @@ fi
 if ! fc-list 2>/dev/null | grep -i "Liberation Sans" >/dev/null; then
   warn "fonts-liberation not installed; titles will use a fallback font"
 fi
-if ! command -v gtk3-nocsd >/dev/null; then
-  warn "optional: sudo apt install gtk3-nocsd, so GTK 3 apps that draw their own title bar get XP title bars"
-fi
 if ! python3 -c 'import Xlib.ext.record' 2>/dev/null; then
   warn "recommended: sudo apt install python3-xlib, so the Windows key opens Start only when"
   warn "  tapped on its own (without it, Win+E, Win+L, ... also open the Start menu)"
@@ -226,34 +223,44 @@ echo "$VARIANT" > "$XP_VARIANT_FILE"
 IMPORT='@import url("xp-luna.css");'
 touch "$XP_CONFIG/gtk-3.0/gtk.css"
 grep -qxF "$IMPORT" "$XP_CONFIG/gtk-3.0/gtk.css" || printf '%s\n' "$IMPORT" >> "$XP_CONFIG/gtk-3.0/gtk.css"
-# GTK 4 / libadwaita apps read ~/.config/gtk-4.0 instead of the theme setting
+# GTK 4 / libadwaita apps read ~/.config/gtk-4.0 instead of the theme setting:
+# the theme's GTK 4 stylesheet, then fixes for the title bars these apps draw
 mkdir -p "$XP_CONFIG/gtk-4.0"
-for f in gtk.css assets; do
-  if [ -e "$THEMES_DIR/$THEME_NAME/gtk-4.0/$f" ]; then
-    rm -rf "${XP_CONFIG:?}/gtk-4.0/$f"
-    ln -s "$THEMES_DIR/$THEME_NAME/gtk-4.0/$f" "$XP_CONFIG/gtk-4.0/$f"
+rm -rf "${XP_CONFIG:?}/gtk-4.0/gtk.css" "${XP_CONFIG:?}/gtk-4.0/assets"
+track "$XP_CONFIG/gtk-4.0/xp-luna-gtk4.css"
+install -m 644 "$REPO/gtk/xp-luna-gtk4.css" "$XP_CONFIG/gtk-4.0/xp-luna-gtk4.css"
+{
+  echo "/* Written by $XP_NAME's install.sh: the XP theme for GTK 4 apps, then xp-luna-gtk4.css */"
+  if [ -e "$THEMES_DIR/$THEME_NAME/gtk-4.0/gtk.css" ]; then
+    echo "@import url(\"$THEMES_DIR/$THEME_NAME/gtk-4.0/gtk.css\");"
   fi
-done
+  echo '@import url("xp-luna-gtk4.css");'
+} > "$XP_CONFIG/gtk-4.0/gtk.css"
 
-# --- Qt apps at the same scale ----------------------------------------------------------------
-# XFCE's scaling only reaches GTK apps; Qt apps (ksnip, VLC, ...) need their own
-# setting, applied at the next login in XFCE sessions only
+# --- XFCE session settings (from the next login) ---------------------------------------------
+# A marked block in ~/.xprofile, for XFCE sessions only:
+# - Ubuntu's gtk3-nocsd, if installed, strips the minimize/maximize/close buttons
+#   from GTK 4 apps (Text Editor, Calculator, ...), which still draw their own
+#   title bar, so it's kept off (it skips itself with GTK3_NOCSD_IGNORE=1).
+# - XFCE's scaling only reaches GTK apps; Qt apps (ksnip, VLC, ...) need their own.
 remove_xprofile_block() {
   [ -f "$XPROFILE" ] || return 0
   sed -i "/^$XPROFILE_BEGIN\$/,/^$XPROFILE_END\$/d" "$XPROFILE"
 }
 remove_xprofile_block
-if [ "$SCALE" = 2 ]; then
-  say "Setting 2x scaling for Qt apps (from the next login)"
-  cat >> "$XPROFILE" <<XPROFILE
-$XPROFILE_BEGIN
-# Qt apps don't follow XFCE's window scaling; draw them at ${SCALE}x in XFCE sessions
-case "\${XDG_CURRENT_DESKTOP:-}\${DESKTOP_SESSION:-}" in
-  *XFCE*|*xfce*) export QT_SCALE_FACTOR=$SCALE ;;
-esac
-$XPROFILE_END
-XPROFILE
-fi
+say "Session settings for XFCE (from the next login)"
+{
+  echo "$XPROFILE_BEGIN"
+  echo '# XFCE sessions: no gtk3-nocsd (it hides GTK 4 apps'"'"' window buttons)'
+  [ "$SCALE" = 2 ] && echo "# and Qt apps drawn at ${SCALE}x, as they don't follow XFCE's window scaling"
+  echo 'case "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" in'
+  echo '  *XFCE*|*xfce*)'
+  echo '    export GTK3_NOCSD_IGNORE=1'
+  [ "$SCALE" = 2 ] && echo "    export QT_SCALE_FACTOR=$SCALE"
+  echo '    ;;'
+  echo 'esac'
+  echo "$XPROFILE_END"
+} >> "$XPROFILE"
 
 # --- Apply to XFCE ---------------------------------------------------------------------------
 if [ "$APPLY" = 1 ]; then

@@ -18,7 +18,7 @@ XFCE session.
 1. Install the dependencies:
 
    ```bash
-   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins xfce4-screensaver python3-xlib gtk3-nocsd
+   sudo apt install git curl x11-apps python3-gi python3-gi-cairo python3-pil gir1.2-gtk-3.0 gir1.2-rsvg-2.0 fonts-liberation xfce4-pulseaudio-plugin xfce4-power-manager-plugins xfce4-screensaver python3-xlib
    ```
 
 2. Run the installer:
@@ -37,10 +37,10 @@ also pop the Start menu open.
 doesn't come with one for XFCE, and without it Win+L and closing the lid
 can't lock the screen.
 
-`gtk3-nocsd` is optional but recommended. GTK 3 apps that draw their own
-title bar (Help, Archive Manager, Disks, ...) then get the XP title bar, with
-their buttons on a beige toolbar inside the window. It turns itself on for
-XFCE at your next login.
+Don't install `gtk3-nocsd`; if it's already there, the installer turns it
+off for XFCE (from your next login). Ubuntu's version takes the minimize,
+maximize and close buttons away from GTK 4 apps such as Text Editor and
+Calculator.
 
 The installer saves your current XFCE settings first, so you can undo it. It
 picks 2x scaling automatically on screens 2560px wide or more. To choose
@@ -124,8 +124,9 @@ the files the installer added. Then log out and back in.
   opens the Start menu, Win+E the file manager, Win+L locks, Ctrl+Shift+Esc
   opens the task manager, and Print Screen takes screenshots. Closing the lid
   sleeps (XFCE's default only locks the screen).
-- **On 2x screens**, Qt apps (VLC, ksnip, ...) are scaled to match, from the
-  next login, through a marked block in `~/.xprofile`.
+- **Session settings**, from the next login, through a marked block in
+  `~/.xprofile` (XFCE sessions only): `gtk3-nocsd` stays off, and on 2x
+  screens Qt apps (VLC, ksnip, ...) are scaled to match.
 - **Small app tweaks**, only if the app is installed: Tilix uses the XP title
   bar, and ibus doesn't add an "EN" icon to the tray.
 
@@ -165,9 +166,10 @@ launchers next to it from *Panel Preferences > Items*.
 
 ## Known limitations
 
-- **Apps that draw their own title bars**, such as Chrome, Electron apps
-  (Slack, VS Code) and GTK 4 apps, don't get XP title bars (GTK 3 apps do,
-  with `gtk3-nocsd`). In Chrome, right-click an empty
+- **Apps that draw their own title bars** don't get XFCE's XP title bar.
+  GNOME apps (Text Editor, Calculator, Disks, ...) get an XP-style blue bar
+  with XP buttons from the theme instead; Chrome and Electron apps (Slack,
+  VS Code) keep their own. In Chrome, right-click an empty
   part of the tab strip and tick **Use system title bar and borders**. In VS
   Code, set `"window.titleBarStyle": "native"`.
 - **Some tray icons can't be restyled.** App icons that send their own picture

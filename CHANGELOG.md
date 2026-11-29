@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Apps that draw their own title bar keep their minimize, maximize and close
+  buttons. Ubuntu's `gtk3-nocsd`, which the README used to recommend, took
+  them away from every GTK 4 app (Text Editor, Calculator, System Monitor,
+  Files, ...), so the installer now keeps it off in XFCE sessions
+  (`GTK3_NOCSD_IGNORE=1` in the `~/.xprofile` block, from the next login).
+  GTK 3 and GTK 4 apps with a header bar all get the theme's XP-style blue
+  bar.
+- GTK 4 title bars: white titles, also in apps with their own title labels
+  (Text Editor), and no light strip along the top (gtk/xp-luna-gtk4.css,
+  loaded after the theme by ~/.config/gtk-4.0/gtk.css).
+
 - Royale Noir: `install.sh --variant royale-noir` switches to the black XP
   look (B00merang's "Windows XP Royale Dark" theme), `--variant luna` back;
   the choice is remembered. Only colours and artwork differ: the taskbar and
@@ -40,8 +51,6 @@
 - Quick Launch: Show Desktop, web browser, file manager and terminal after the
   Start button.
 - Start menu: no My Music or Help and Support entries.
-- `gtk3-nocsd` recommended: GTK 3 apps that draw their own title bar (Help,
-  Archive Manager, Disks, ...) get the XP title bar and a beige toolbar.
 - Install and uninstall with one `curl ... | bash` command; README rewritten
   around it, with screenshots.
 - Start menu: `name` setting for the header; the Internet entry always picks a

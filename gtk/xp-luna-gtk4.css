@@ -1,0 +1,28 @@
+/* XP Luna for XFCE: GTK 4 and libadwaita apps (Text Editor, Calculator,
+   System Monitor, ...). They always draw their own title bar: a header bar,
+   which the theme paints with XP's title bar image. This fixes what the theme
+   misses in them. Installed as ~/.config/gtk-4.0/xp-luna-gtk4.css and loaded
+   after the theme by ~/.config/gtk-4.0/gtk.css (both written by install.sh). */
+
+/* No light strip along the top of the bar: libadwaita leaves the bar's top
+   padding unpainted by the title bar image */
+headerbar {
+  padding-top: 0;
+}
+
+/* White titles on the blue bar, as on XP, also when an app uses its own title
+   labels (Text Editor) rather than the standard ones the theme styles.
+   Buttons, entries and menus keep their own colours. */
+headerbar {
+  color: #ffffff;
+  text-shadow: 1px 1px rgba(0, 0, 0, 0.6);
+}
+headerbar:backdrop,
+headerbar .title:backdrop {
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: none;
+}
+headerbar entry,
+headerbar popover {
+  text-shadow: none;
+}
