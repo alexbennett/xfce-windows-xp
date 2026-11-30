@@ -117,16 +117,21 @@ the files the installer added. Then log out and back in.
   `~/.themes` and `~/.icons`, the Start menu and the tray camera in
   `~/.local/bin` (the camera and the Windows-key helper start at login from
   `~/.config/autostart`), a
-  stylesheet in `~/.config/gtk-3.0` (added to `gtk.css` with one line), and
-  the wallpaper.
+  stylesheet in `~/.config/gtk-3.0` and one for GTK 4 apps in
+  `~/.config/gtk-4.0`, and the wallpaper.
+- **Only in XFCE, if you also use GNOME**: GTK reads the same stylesheets in
+  every desktop, so `xp-session` turns them on when you log in to XFCE and off
+  when you log in to GNOME (a small service, `xp-luna-xfce-gnome`, runs it
+  before GNOME starts any app). GNOME's apps keep their own look, and folders
+  keep opening in Files there even after Caja makes itself the default.
 - **XFCE settings**: appearance, window manager and desktop settings.
   **Your panels are replaced** with the single XP taskbar. The Windows key
   opens the Start menu, Win+E the file manager, Win+L locks, Ctrl+Shift+Esc
   opens the task manager, and Print Screen takes screenshots. Closing the lid
   sleeps (XFCE's default only locks the screen).
 - **Session settings**, from the next login, through a marked block in
-  `~/.xprofile` (XFCE sessions only): `gtk3-nocsd` stays off, and on 2x
-  screens Qt apps (VLC, ksnip, ...) are scaled to match.
+  `~/.xprofile` (XFCE sessions only): the XP stylesheets on, `gtk3-nocsd`
+  off, and on 2x screens Qt apps (VLC, ksnip, ...) scaled to match.
 - **Small app tweaks**, only if the app is installed: Tilix uses the XP title
   bar, and ibus doesn't add an "EN" icon to the tray.
 

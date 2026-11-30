@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- The XP look stays in XFCE when the same account also uses GNOME. GTK reads
+  `~/.config/gtk-3.0/gtk.css` and `~/.config/gtk-4.0/gtk.css` in every
+  desktop, so GNOME's apps got XP menus and blue XP title bars. bin/xp-session
+  now turns both on at XFCE login (the `~/.xprofile` block) and off at GNOME
+  login (`xp-luna-xfce-gnome.service`, before GNOME starts any app). It also
+  hands folders back to Files in GNOME when Caja has made itself the default,
+  keeping Caja for XFCE in `~/.config/xfce-mimeapps.list`. Caja's menu entry
+  shows in XFCE and MATE only, no longer in GNOME's app grid.
+- `install.sh --no-apply` no longer drops the Quick Launch icons from the
+  stylesheet.
+
 - Apps that draw their own title bar keep their minimize, maximize and close
   buttons. Ubuntu's `gtk3-nocsd`, which the README used to recommend, took
   them away from every GTK 4 app (Text Editor, Calculator, System Monitor,

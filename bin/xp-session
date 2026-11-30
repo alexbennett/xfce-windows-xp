@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Keep the XP look to XFCE when the same account also logs in to GNOME.
+
+GTK reads the same per-user files in every desktop, so the XP styles would
+show up in GNOME's apps too: ~/.config/gtk-3.0/gtk.css (which loads
+xp-luna.css: taskbar, menus and drop-downs) and ~/.config/gtk-4.0/gtk.css (the
+XP theme for GTK 4 apps). And Caja makes itself the app for opening folders
+whenever it runs, which GNOME then follows as well.
+
+  xp-session xfce    at XFCE login, from the ~/.xprofile block install.sh writes:
+                     the XP styles on
+  xp-session other   at GNOME login, from xp-luna-xfce-gnome.service (it runs
+                     before GNOME starts any app): the XP styles off, and
+                     folders open in Files again, with Caja kept for XFCE
+
+Nothing else is touched: other lines in gtk-3.0/gtk.css stay, and a
+gtk-4.0/gtk.css that isn't ours is left alone.
+"""
+import os
+import sys
+
+NAME = 'xp-luna-xfce'
+CONFIG = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+DATA = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), NAME)
+IMPORT = '@import url("xp-luna.css");'
+GTK3 = os.path.join(CONFIG, 'gtk-3.0', 'gtk.css')
+GTK4 = os.path.join(CONFIG, 'gtk-4.0', 'gtk.css')
+GTK4_SOURCE = os.path.join(DATA, 'gtk-4.0.css')   # written by install.sh; first line names us
+FOLDER_TYPES = ('inode/directory', 'application/x-gnome-saved-search')
+CAJA, FILES = 'caja-folder-handler.desktop', 'org.gnome.Nautilus.desktop'
+
+
+def read(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def ours(path):
+    text = read(path)
+    return text is not None and NAME in text.split('\n', 1)[0]
+
+
+def styles_on():
+    if os.path.exists(os.path.join(CONFIG, 'gtk-3.0', 'xp-luna.css')):
+        text = read(GTK3) or ''
+        if IMPORT not in text.splitlines():   # first: CSS wants @import before any rule
+            write(GTK3, IMPORT + '\n' + text)
+    source = read(GTK4_SOURCE)
+    if source and (not os.path.lexists(GTK4) or ours(GTK4)) and read(GTK4) != source:
+        if os.path.islink(GTK4):
+            os.remove(GTK4)
+        write(GTK4, source)
+
+
+def styles_off():
+    text = read(GTK3)
+    if text is not None and IMPORT in text.splitlines():
+        rest = [line for line in text.splitlines() if line != IMPORT]
+        if any(line.strip() for line in rest):
+            write(GTK3, '\n'.join(rest) + '\n')
+        else:
+            os.remove(GTK3)
+    if ours(GTK4):
+        os.remove(GTK4)
+
+
+def folders_to_files():
+    """If Caja took over folders, give them back to Files (GNOME), and keep Caja
+    for XFCE in xfce-mimeapps.list, which XFCE reads before mimeapps.list."""
+    try:
+        import gi
+        gi.require_version('GLib', '2.0')
+        from gi.repository import GLib
+    except (ImportError, ValueError):
+        return
+    if not any(os.path.exists(os.path.join(d, 'applications', FILES))
+               for d in [os.path.expanduser('~/.local/share')] +
+               os.environ.get('XDG_DATA_DIRS', '/usr/local/share:/usr/share').split(':')):
+        return
+    group = 'Default Applications'
+
+    def load(path):
+        kf = GLib.KeyFile()
+        try:
+            kf.load_from_file(path, GLib.KeyFileFlags.KEEP_COMMENTS)
+        except GLib.Error:
+            pass
+        return kf
+
+    def default(kf, mime):
+        try:
+            return kf.get_string(group, mime).split(';')[0].strip()
+        except GLib.Error:
+            return ''
+
+    generic_path = os.path.join(CONFIG, 'mimeapps.list')
+    generic = load(generic_path)
+    taken = [m for m in FOLDER_TYPES if default(generic, m) == CAJA]
+    if not taken:
+        return
+    xfce_path = os.path.join(CONFIG, 'xfce-mimeapps.list')
+    xfce = load(xfce_path)
+    for mime in taken:
+        if not default(xfce, mime):
+            xfce.set_string(group, mime, CAJA)
+        generic.set_string(group, mime, FILES)
+    xfce.save_to_file(xfce_path)
+    generic.save_to_file(generic_path)
+
+
+def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 else ''
+    if mode == 'xfce':
+        styles_on()
+    elif mode == 'other':
+        styles_off()
+        folders_to_files()
+    else:
+        sys.exit('usage: xp-session xfce|other')
+
+
+if __name__ == '__main__':
+    main()

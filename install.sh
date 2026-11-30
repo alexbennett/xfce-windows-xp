@@ -206,11 +206,14 @@ track "$BIN_DIR/xp-show-desktop"
 install -m 755 "$REPO/bin/xp-show-desktop" "$BIN_DIR/xp-show-desktop"
 track "$BIN_DIR/xp-quick-launch-icons"
 install -m 755 "$REPO/bin/xp-quick-launch-icons" "$BIN_DIR/xp-quick-launch-icons"
-# Caja's "browser" entry is MATE-only; show it in XFCE menus too
+track "$BIN_DIR/xp-session"
+install -m 755 "$REPO/bin/xp-session" "$BIN_DIR/xp-session"
+# Caja's "browser" entry is MATE-only; show it in XFCE menus too (not GNOME's)
 if [ -f /usr/share/applications/caja-browser.desktop ]; then
   mkdir -p "$APPS_DIR"
   track "$APPS_DIR/caja-browser.desktop"
-  grep -v '^OnlyShowIn=' /usr/share/applications/caja-browser.desktop > "$APPS_DIR/caja-browser.desktop"
+  sed 's/^OnlyShowIn=.*/OnlyShowIn=MATE;XFCE;/' /usr/share/applications/caja-browser.desktop \
+    > "$APPS_DIR/caja-browser.desktop"
 fi
 
 # --- Taskbar styling and XP dropdowns (GTK 3), GTK 4 theme --------------------------------
@@ -219,14 +222,12 @@ mkdir -p "$XP_CONFIG/gtk-3.0"
 track "$XP_CONFIG/gtk-3.0/xp-luna.css"
 python3 "$REPO/tools/render-css.py" "$REPO/gtk/xp-luna.css.in" "$REPO/gtk/variants/$VARIANT.conf" "$HOME" \
   > "$XP_CONFIG/gtk-3.0/xp-luna.css"
+# the Quick Launch icons live in the stylesheet too (also when only installing files)
+python3 "$BIN_DIR/xp-quick-launch-icons" --no-restart || true
 echo "$VARIANT" > "$XP_VARIANT_FILE"
-IMPORT='@import url("xp-luna.css");'
-touch "$XP_CONFIG/gtk-3.0/gtk.css"
-grep -qxF "$IMPORT" "$XP_CONFIG/gtk-3.0/gtk.css" || printf '%s\n' "$IMPORT" >> "$XP_CONFIG/gtk-3.0/gtk.css"
 # GTK 4 / libadwaita apps read ~/.config/gtk-4.0 instead of the theme setting:
 # the theme's GTK 4 stylesheet, then fixes for the title bars these apps draw
 mkdir -p "$XP_CONFIG/gtk-4.0"
-rm -rf "${XP_CONFIG:?}/gtk-4.0/gtk.css" "${XP_CONFIG:?}/gtk-4.0/assets"
 track "$XP_CONFIG/gtk-4.0/xp-luna-gtk4.css"
 install -m 644 "$REPO/gtk/xp-luna-gtk4.css" "$XP_CONFIG/gtk-4.0/xp-luna-gtk4.css"
 {
@@ -235,10 +236,43 @@ install -m 644 "$REPO/gtk/xp-luna-gtk4.css" "$XP_CONFIG/gtk-4.0/xp-luna-gtk4.css
     echo "@import url(\"$THEMES_DIR/$THEME_NAME/gtk-4.0/gtk.css\");"
   fi
   echo '@import url("xp-luna-gtk4.css");'
-} > "$XP_CONFIG/gtk-4.0/gtk.css"
+} > "$XP_DATA/gtk-4.0.css"
+# the links earlier versions put there
+for f in gtk.css assets; do
+  case "$(readlink "$XP_CONFIG/gtk-4.0/$f" 2>/dev/null)" in "$THEMES_DIR"/*) rm -f "$XP_CONFIG/gtk-4.0/$f" ;; esac
+done
+# Both files are read in every desktop, so bin/xp-session turns them on at XFCE
+# login (gtk-3.0/gtk.css loads xp-luna.css; gtk-4.0/gtk.css is the file above)
+# and off at GNOME login (see below); here, for the desktop this runs in
+case "${XDG_CURRENT_DESKTOP:-}" in
+  *XFCE*) python3 "$BIN_DIR/xp-session" xfce ;;
+  *) python3 "$BIN_DIR/xp-session" other ;;
+esac
+# GNOME on the same account: the XP styles off before GNOME starts any app
+GNOME_UNIT="$XP_NAME-gnome.service"
+if [ -e /usr/lib/systemd/user/gnome-session-pre.target ] && command -v systemctl >/dev/null; then
+  mkdir -p "$XP_CONFIG/systemd/user"
+  track "$XP_CONFIG/systemd/user/$GNOME_UNIT"
+  cat > "$XP_CONFIG/systemd/user/$GNOME_UNIT" <<UNIT
+[Unit]
+Description=Keep the XP theme's styles to XFCE ($XP_NAME)
+Before=gnome-session-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/bin/xp-session other
+
+[Install]
+WantedBy=gnome-session-pre.target
+UNIT
+  systemctl --user daemon-reload >/dev/null 2>&1
+  systemctl --user enable "$GNOME_UNIT" >/dev/null 2>&1 ||
+    warn "couldn't enable $GNOME_UNIT: the XP styles may show in GNOME apps too"
+fi
 
 # --- XFCE session settings (from the next login) ---------------------------------------------
 # A marked block in ~/.xprofile, for XFCE sessions only:
+# - The XP styles on for GTK apps (bin/xp-session; GNOME turns them off).
 # - Ubuntu's gtk3-nocsd, if installed, strips the minimize/maximize/close buttons
 #   from GTK 4 apps (Text Editor, Calculator, ...), which still draw their own
 #   title bar, so it's kept off (it skips itself with GTK3_NOCSD_IGNORE=1).
@@ -251,11 +285,12 @@ remove_xprofile_block
 say "Session settings for XFCE (from the next login)"
 {
   echo "$XPROFILE_BEGIN"
-  echo '# XFCE sessions: no gtk3-nocsd (it hides GTK 4 apps'"'"' window buttons)'
+  echo '# XFCE sessions: the XP styles for GTK apps, no gtk3-nocsd (it hides GTK 4 apps'"'"' window buttons)'
   [ "$SCALE" = 2 ] && echo "# and Qt apps drawn at ${SCALE}x, as they don't follow XFCE's window scaling"
   echo 'case "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" in'
   echo '  *XFCE*|*xfce*)'
   echo '    export GTK3_NOCSD_IGNORE=1'
+  echo "    python3 \"$BIN_DIR/xp-session\" xfce   # the XP styles on (GNOME turns them off)"
   [ "$SCALE" = 2 ] && echo "    export QT_SCALE_FACTOR=$SCALE"
   echo '    ;;'
   echo 'esac'

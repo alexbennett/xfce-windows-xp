@@ -45,6 +45,8 @@ say "Removing installed files"
 # the screenshot camera in the tray (its autostart entry goes with the files)
 pkill -f "^[^ ]*python3 $BIN_DIR/xp-tray-screenshot( |\$)" 2>/dev/null || true
 pkill -f "^[^ ]*python3 $BIN_DIR/xp-super-key( |\$)" 2>/dev/null || true
+# the service that keeps the XP styles out of GNOME (its file goes with the files)
+systemctl --user disable "$XP_NAME-gnome.service" >/dev/null 2>&1 || true
 if [ -f "$XP_MANIFEST" ]; then
   while IFS= read -r path; do
     case "$path" in "$HOME"/*) rm -rf "$path" ;; esac   # only ever inside $HOME
